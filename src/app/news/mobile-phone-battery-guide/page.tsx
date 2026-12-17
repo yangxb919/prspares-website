@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { BarChart3, Battery, Check, ClipboardList, Factory, Hammer, Leaf, Microscope, Route, Scale, Settings, ShieldCheck, Snowflake, Thermometer, TrendingUp, Trophy, X, Zap } from 'lucide-react';
+import { ReportContents, ReportHero } from '../ReportHero';
+import s from '../reports.module.css';
 import Image from 'next/image';
 
 // Static, script-free migration (English only)
@@ -12,72 +15,24 @@ export const metadata = {
 
 export default function MobilePhoneBatteryGuidePage() {
   return (
-    <main className="min-h-screen bg-gray-50 text-gray-900">
-      {/* Header / Breadcrumb */}
-      <header className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center text-sm text-gray-600">
-          <Link href="/" className="hover:text-green-700">Home</Link>
-          <span className="mx-2">/</span>
-          <Link href="/news" className="hover:text-green-700">News</Link>
-          <span className="mx-2">/</span>
-          <span className="text-gray-900">Mobile Phone Battery Guide</span>
-        </div>
-      </header>
+    <main className={s.reports}>
+      <ReportHero path="/news/mobile-phone-battery-guide" title="Professional Mobile Phone Battery Guide"
+        summary="Comprehensive guide to bulk selection, warranty policies, and iPad battery replacement solutions" />
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0">
-          <Image
-            src="/images/news/mobile-phone-battery-guide-cover.jpg"
-            alt="Professional mobile phone battery guide cover"
-            fill
-            className="object-cover"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/30" />
-        </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32">
-          <div className="max-w-3xl">
-            <h1 className="text-4xl lg:text-6xl font-bold text-white mb-6">
-              Professional Mobile Phone Battery Guide
-            </h1>
-            <p className="text-xl lg:text-2xl text-gray-200 mb-8">
-              Comprehensive guide to bulk selection, warranty policies, and iPad battery replacement solutions
-            </p>
-            <div className="flex flex-wrap gap-3 mb-8">
-              <span className="px-3 py-1 bg-blue-600 text-white text-sm rounded-full">Battery Technology</span>
-              <span className="px-3 py-1 bg-green-600 text-white text-sm rounded-full">Bulk Procurement</span>
-              <span className="px-3 py-1 bg-purple-600 text-white text-sm rounded-full">iPad Replacement</span>
-              <span className="px-3 py-1 bg-orange-600 text-white text-sm rounded-full">Warranty Guide</span>
-            </div>
-          </div>
-        </div>
-      </section>
+      <div className={s.wrap}>
+        <div className={s.reading}>
+          <ReportContents>
+            <a href="#overview">Overview</a>
+            <a href="#battery-types">Battery Types & Technical Analysis</a>
+            <a href="#selection-factors">Bulk Selection Key Factors</a>
+            <a href="#warranty">Warranty Policy & Rights</a>
+            <a href="#ipad-replacement">iPad Battery Replacement Guide</a>
+            <a href="#maintenance">Battery Usage & Maintenance</a>
+            <a href="#cost-analysis">Cost-Benefit Analysis</a>
+            <a href="#faq">FAQ & Troubleshooting</a>
+          </ReportContents>
 
-      {/* Main Content with Sidebar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="flex gap-8">
-          {/* Table of Contents Sidebar */}
-          <aside className="hidden lg:block w-64 flex-shrink-0">
-            <div className="sticky top-8">
-              <div className="bg-white rounded-lg shadow-lg p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Table of Contents</h3>
-                <nav className="space-y-2">
-                  <a href="#overview" className="block text-sm text-gray-600 hover:text-blue-600 py-1">Overview</a>
-                  <a href="#battery-types" className="block text-sm text-gray-600 hover:text-blue-600 py-1">Battery Types & Technical Analysis</a>
-                  <a href="#selection-factors" className="block text-sm text-gray-600 hover:text-blue-600 py-1">Bulk Selection Key Factors</a>
-                  <a href="#warranty" className="block text-sm text-gray-600 hover:text-blue-600 py-1">Warranty Policy & Rights</a>
-                  <a href="#ipad-replacement" className="block text-sm text-gray-600 hover:text-blue-600 py-1">iPad Battery Replacement Guide</a>
-                  <a href="#maintenance" className="block text-sm text-gray-600 hover:text-blue-600 py-1">Battery Usage & Maintenance</a>
-                  <a href="#cost-analysis" className="block text-sm text-gray-600 hover:text-blue-600 py-1">Cost-Benefit Analysis</a>
-                  <a href="#faq" className="block text-sm text-gray-600 hover:text-blue-600 py-1">FAQ & Troubleshooting</a>
-                </nav>
-              </div>
-            </div>
-          </aside>
-
-          {/* Main Content Area */}
-          <div className="flex-1 min-w-0">
+          <div className={s.content}>
 
         {/* Overview Section */}
         <section id="overview" className="mb-16">
@@ -89,7 +44,6 @@ export default function MobilePhoneBatteryGuidePage() {
               <div className="flex flex-col lg:flex-row items-center gap-8">
                 <div className="lg:w-1/2">
                   <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center">
-                    <span className="text-blue-600 mr-3">🔋</span>
                     Energy Core of the Digital Age
                   </h3>
                   <p className="text-gray-700 leading-relaxed mb-4">
@@ -118,7 +72,7 @@ export default function MobilePhoneBatteryGuidePage() {
             <div className="grid md:grid-cols-3 gap-8">
               <div className="bg-white p-6 rounded-lg shadow-lg">
                 <div className="text-center mb-4">
-                  <span className="text-4xl text-blue-600 mb-3 block">🔬</span>
+                  <Microscope size={30} className="mx-auto mb-3 text-[#116b44]" aria-hidden />
                   <h4 className="text-xl font-semibold text-gray-800">Silicon-Carbon Anode Revolution</h4>
                 </div>
                 <p className="text-gray-600 text-center">
@@ -127,7 +81,7 @@ export default function MobilePhoneBatteryGuidePage() {
               </div>
               <div className="bg-white p-6 rounded-lg shadow-lg">
                 <div className="text-center mb-4">
-                  <span className="text-4xl text-yellow-500 mb-3 block">⚡</span>
+                  <Zap size={30} className="mx-auto mb-3 text-[#116b44]" aria-hidden />
                   <h4 className="text-xl font-semibold text-gray-800">Ultra-Fast Charging Breakthrough</h4>
                 </div>
                 <p className="text-gray-600 text-center">
@@ -136,7 +90,7 @@ export default function MobilePhoneBatteryGuidePage() {
               </div>
               <div className="bg-white p-6 rounded-lg shadow-lg">
                 <div className="text-center mb-4">
-                  <span className="text-4xl text-green-600 mb-3 block">🛡️</span>
+                  <ShieldCheck size={30} className="mx-auto mb-3 text-[#116b44]" aria-hidden />
                   <h4 className="text-xl font-semibold text-gray-800">Solid-State Battery Validation</h4>
                 </div>
                 <p className="text-gray-600 text-center">
@@ -202,7 +156,7 @@ export default function MobilePhoneBatteryGuidePage() {
             <div className="bg-gray-50 rounded-lg p-8">
               <div className="flex items-center mb-6">
                 <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mr-4">
-                  <span className="text-2xl text-blue-600">🔋</span>
+                  <Battery size={24} className="inline-block shrink-0 text-[#116b44]" aria-hidden />
                 </div>
                 <h3 className="text-2xl font-bold text-gray-800">Lithium-Ion Battery (Li-ion)</h3>
               </div>
@@ -236,7 +190,7 @@ export default function MobilePhoneBatteryGuidePage() {
             <div className="bg-gray-50 rounded-lg p-8">
               <div className="flex items-center mb-6">
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mr-4">
-                  <span className="text-2xl text-purple-600">🔋</span>
+                  <Battery size={24} className="inline-block shrink-0 text-[#116b44]" aria-hidden />
                 </div>
                 <h3 className="text-2xl font-bold text-gray-800">Lithium Polymer Battery (Li-Po)</h3>
               </div>
@@ -257,7 +211,7 @@ export default function MobilePhoneBatteryGuidePage() {
                   <span className="text-gray-700">Mass energy density: 200-250 Wh/kg</span>
                 </div>
                 <div className="flex items-center">
-                  <span className="text-orange-500 mr-2">🛡️</span>
+                  <ShieldCheck size={16} className="inline-block shrink-0 mr-2 text-[#116b44]" aria-hidden />
                   <span className="text-gray-700">Higher safety, 60% lower combustion risk</span>
                 </div>
                 <div className="flex items-center">
@@ -273,7 +227,7 @@ export default function MobilePhoneBatteryGuidePage() {
         <section className="mb-16">
           <div className="bg-white rounded-lg shadow-lg p-8">
             <h3 className="text-2xl font-bold text-center mb-8 text-gray-800 flex items-center justify-center">
-              <span className="text-blue-600 mr-3">📊</span>Core Technical Parameter Comparison
+              <BarChart3 size={16} className="inline-block shrink-0 mr-3 text-[#116b44]" aria-hidden />Core Technical Parameter Comparison
             </h3>
 
             <div className="overflow-x-auto">
@@ -363,19 +317,19 @@ export default function MobilePhoneBatteryGuidePage() {
           {/* Core Consideration Factors Overview */}
           <div className="grid md:grid-cols-3 gap-8 mb-16">
             <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-6 rounded-xl">
-              <div className="text-blue-600 text-4xl mb-4 text-center">🛡️</div>
+              <ShieldCheck size={30} className="mx-auto mb-3 text-[#116b44]" aria-hidden />
               <h3 className="text-xl font-bold mb-3 text-blue-800 text-center">Safety Certification</h3>
               <p className="text-gray-700 text-center">International certification standards like UL, CE, CCC are fundamental guarantees for product safety</p>
             </div>
 
             <div className="bg-gradient-to-br from-green-50 to-green-100 p-6 rounded-xl">
-              <div className="text-green-600 text-4xl mb-4 text-center">🏭</div>
+              <Factory size={30} className="mx-auto mb-3 text-[#116b44]" aria-hidden />
               <h3 className="text-xl font-bold mb-3 text-green-800 text-center">Supplier Qualifications</h3>
               <p className="text-gray-700 text-center">ISO 9001 quality system and production capacity assessment are the foundation of cooperation</p>
             </div>
 
             <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-6 rounded-xl">
-              <div className="text-purple-600 text-4xl mb-4 text-center">⚖️</div>
+              <Scale size={30} className="mx-auto mb-3 text-[#116b44]" aria-hidden />
               <h3 className="text-xl font-bold mb-3 text-purple-800 text-center">Price-Quality Balance</h3>
               <p className="text-gray-700 text-center">Establish total lifecycle cost model to achieve optimal value allocation</p>
             </div>
@@ -384,7 +338,7 @@ export default function MobilePhoneBatteryGuidePage() {
           {/* Supplier Qualification Assessment */}
           <div className="mb-16">
             <h3 className="text-3xl font-bold text-center mb-8 text-gray-800 flex items-center justify-center">
-              <span className="text-blue-600 mr-3">📋</span>Supplier Qualification Assessment System
+              <ClipboardList size={16} className="inline-block shrink-0 mr-3 text-[#116b44]" aria-hidden />Supplier Qualification Assessment System
             </h3>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -401,7 +355,7 @@ export default function MobilePhoneBatteryGuidePage() {
               <div className="space-y-6">
                 <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl border-l-4 border-blue-500">
                   <h4 className="text-xl font-bold mb-3 text-blue-800 flex items-center">
-                    <span className="mr-2">✅</span>Quality System Audit
+                    <Check size={16} className="inline-block shrink-0 mr-2 text-[#116b44]" aria-hidden />Quality System Audit
                   </h4>
                   <ul className="space-y-2 text-gray-700">
                     <li className="flex items-center"><span className="text-green-500 mr-2">✓</span>ISO 9001 quality management system certification</li>
@@ -412,7 +366,7 @@ export default function MobilePhoneBatteryGuidePage() {
 
                 <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-6 rounded-xl border-l-4 border-green-500">
                   <h4 className="text-xl font-bold mb-3 text-green-800 flex items-center">
-                    <span className="mr-2">⚙️</span>Product System Audit
+                    <Settings size={16} className="inline-block shrink-0 mr-2 text-[#116b44]" aria-hidden />Product System Audit
                   </h4>
                   <ul className="space-y-2 text-gray-700">
                     <li className="flex items-center"><span className="text-green-500 mr-2">✓</span>Key material inspection (battery cells, BMS chips)</li>
@@ -427,7 +381,7 @@ export default function MobilePhoneBatteryGuidePage() {
           {/* International Safety Certification Standards */}
           <div className="mb-16">
             <h3 className="text-3xl font-bold text-center mb-8 text-gray-800 flex items-center justify-center">
-              <span className="text-yellow-500 mr-3">🏆</span>International Safety Certification Standards
+              <Trophy size={16} className="inline-block shrink-0 mr-3 text-[#116b44]" aria-hidden />International Safety Certification Standards
             </h3>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -440,13 +394,13 @@ export default function MobilePhoneBatteryGuidePage() {
                     <p className="text-gray-700"><strong>Applicable Standards:</strong> UL 1642 (lithium battery cells), UL 2054 (commercial batteries)</p>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
                       <div className="bg-white p-3 rounded border text-center">
-                        <span className="text-orange-500 mr-1">🔨</span>Mechanical Testing
+                        <Hammer size={16} className="inline-block shrink-0 mr-1 text-[#116b44]" aria-hidden />Mechanical Testing
                       </div>
                       <div className="bg-white p-3 rounded border text-center">
-                        <span className="text-yellow-500 mr-1">⚡</span>Electrical Testing
+                        <Zap size={16} className="inline-block shrink-0 mr-1 text-[#116b44]" aria-hidden />Electrical Testing
                       </div>
                       <div className="bg-white p-3 rounded border text-center">
-                        <span className="text-blue-500 mr-1">🌡️</span>Environmental Testing
+                        <Thermometer size={16} className="inline-block shrink-0 mr-1 text-[#116b44]" aria-hidden />Environmental Testing
                       </div>
                     </div>
                   </div>
@@ -460,13 +414,13 @@ export default function MobilePhoneBatteryGuidePage() {
                     <p className="text-gray-700"><strong>Regulatory Background:</strong> 2023 EU Battery Regulation mandates CE marking</p>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
                       <div className="bg-white p-3 rounded border text-center">
-                        <span className="text-green-500 mr-1">🛡️</span>Electrical Safety
+                        <ShieldCheck size={16} className="inline-block shrink-0 mr-1 text-[#116b44]" aria-hidden />Electrical Safety
                       </div>
                       <div className="bg-white p-3 rounded border text-center">
-                        <span className="text-gray-500 mr-1">⚙️</span>Mechanical Safety
+                        <Settings size={16} className="inline-block shrink-0 mr-1 text-[#116b44]" aria-hidden />Mechanical Safety
                       </div>
                       <div className="bg-white p-3 rounded border text-center">
-                        <span className="text-green-600 mr-1">🌿</span>Environmental Adaptability
+                        <Leaf size={16} className="inline-block shrink-0 mr-1 text-[#116b44]" aria-hidden />Environmental Adaptability
                       </div>
                     </div>
                   </div>
@@ -490,33 +444,33 @@ export default function MobilePhoneBatteryGuidePage() {
         <section className="mb-16">
           <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg p-8 text-white">
             <h3 className="text-2xl font-bold text-center mb-8 flex items-center justify-center">
-              <span className="mr-3">🚀</span>2025 Technology Development Trends
+              <TrendingUp size={16} className="inline-block shrink-0 mr-3 text-[#116b44]" aria-hidden />2025 Technology Development Trends
             </h3>
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
               <div className="bg-white bg-opacity-10 rounded-lg p-6 text-center">
                 <div className="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-2xl">🔬</span>
+                  <Microscope size={24} className="inline-block shrink-0 text-[#116b44]" aria-hidden />
                 </div>
                 <h4 className="font-bold mb-2">Silicon-Carbon Anode Breakthrough</h4>
                 <p className="text-sm opacity-90">Capacity reaches 7000mAh+, energy density 859Wh/L</p>
               </div>
               <div className="bg-white bg-opacity-10 rounded-lg p-6 text-center">
                 <div className="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-2xl">🧊</span>
+                  <Snowflake size={24} className="inline-block shrink-0 text-[#116b44]" aria-hidden />
                 </div>
                 <h4 className="font-bold mb-2">Solid-State Battery Industrialization</h4>
                 <p className="text-sm opacity-90">Semi-solid-state already applied, full solid-state expected mass production in 2027</p>
               </div>
               <div className="bg-white bg-opacity-10 rounded-lg p-6 text-center">
                 <div className="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-2xl">⚡</span>
+                  <Zap size={24} className="inline-block shrink-0 text-[#116b44]" aria-hidden />
                 </div>
                 <h4 className="font-bold mb-2">Fast Charging Technology Upgrade</h4>
                 <p className="text-sm opacity-90">100W+ popularization, gallium nitride technology application</p>
               </div>
               <div className="bg-white bg-opacity-10 rounded-lg p-6 text-center">
                 <div className="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-2xl">🛤️</span>
+                  <Route size={24} className="inline-block shrink-0 text-[#116b44]" aria-hidden />
                 </div>
                 <h4 className="font-bold mb-2">Multi-Technology Routes</h4>
                 <p className="text-sm opacity-90">LiFePO4 reaches 250Wh/kg, sodium-ion 30% cost reduction</p>
@@ -580,11 +534,11 @@ export default function MobilePhoneBatteryGuidePage() {
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div>
                 <Image
-                  src="/images/news/ipad-battery-replacement.jpg"
-                  alt="iPad battery replacement process"
-                  width={500}
-                  height={300}
-                  className="w-full rounded-xl shadow-lg"
+                  src="/images/catalog-parts/ipad-air-battery.webp"
+                  alt="Replacement battery for iPad Air"
+                  width={384}
+                  height={384}
+                  className="mx-auto w-full max-w-xs"
                 />
               </div>
               <div>
@@ -624,7 +578,7 @@ export default function MobilePhoneBatteryGuidePage() {
           <div className="grid md:grid-cols-2 gap-8 mb-12">
             <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-8 rounded-xl">
               <h3 className="text-xl font-bold text-green-800 mb-6 flex items-center">
-                <span className="text-2xl mr-3">✅</span>Best Practices
+                <Check size={24} className="inline-block shrink-0 mr-3 text-[#116b44]" aria-hidden />Best Practices
               </h3>
               <ul className="space-y-3 text-gray-700">
                 <li className="flex items-start">
@@ -648,7 +602,7 @@ export default function MobilePhoneBatteryGuidePage() {
 
             <div className="bg-gradient-to-br from-red-50 to-pink-50 p-8 rounded-xl">
               <h3 className="text-xl font-bold text-red-800 mb-6 flex items-center">
-                <span className="text-2xl mr-3">❌</span>Common Mistakes
+                <X size={24} className="inline-block shrink-0 mr-3 text-red-700" aria-hidden />Common Mistakes
               </h3>
               <ul className="space-y-3 text-gray-700">
                 <li className="flex items-start">

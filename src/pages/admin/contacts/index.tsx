@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
+import { getBrowserClient } from '@/lib/supabase/client'
+import { getAdminActor } from '@/lib/admin/actor'
 import Link from 'next/link'
 import { Mail, Calendar, User, MessageSquare, Eye, EyeOff, Trash2, RefreshCw, Package, Phone } from 'lucide-react'
 import { convertToProduct, convertToProducts, convertToPost, convertToPosts, convertToContactSubmissions, convertToNewsletterSubscriptions, convertToPostSEOInfos, safeString, safeNumber } from '@/utils/type-converters';
@@ -32,37 +33,27 @@ export default function ContactsAdmin() {
   const [searchTerm, setSearchTerm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
-  const supabase = createPublicClient()
+  const supabase = getBrowserClient()
 
-  // 检查用户权限
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true'
-        const userRole = localStorage.getItem('userRole')
-
-        if (!isLoggedIn || (userRole !== 'admin' && userRole !== 'author')) {
-          router.push('/auth/signin')
-          return
-        }
-
-        const userEmail = localStorage.getItem('userEmail')
-        setUser({ email: userEmail, role: userRole })
-
-        await loadContacts()
-        setLoading(false)
-      } catch (error) {
-        console.error('Auth check failed:', error)
-        setError('Authentication failed')
-        setLoading(false)
-      }
+  const verifyAccess = async () => {
+    const actor = await getAdminActor()
+    if (actor?.role === 'admin') {
+      setUser(actor)
+      return true
     }
+    setUser(null)
+    setContacts([])
+    setFilteredContacts([])
+    router.replace(actor ? '/admin' : '/auth/signin')
+    return false
+  }
 
-    checkAuth()
+  useEffect(() => {
+    void loadContacts()
   }, [router])
 
-  // 加载联系表单数据
   const loadContacts = async () => {
+    if (!(await verifyAccess())) return
     try {
       const { data, error } = await supabase
         .from('contact_submissions')
@@ -70,16 +61,17 @@ export default function ContactsAdmin() {
         .order('created_at', { ascending: false })
 
       if (error) {
-        console.error('Error loading contacts:', error)
+
         setError('Failed to load contact submissions')
         return
       }
 
       setContacts((data as any) || [])
       setFilteredContacts((data as any) || [])
-    } catch (error) {
-      console.error('Error loading contacts:', error)
+    } catch {
       setError('Failed to load contact submissions')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -117,6 +109,7 @@ export default function ContactsAdmin() {
   // 更新状态
   const updateStatus = async (id: number, newStatus: string) => {
     try {
+      if (!(await verifyAccess())) return
       const { error } = await supabase
         .from('contact_submissions')
         .update({
@@ -124,9 +117,10 @@ export default function ContactsAdmin() {
           updated_at: new Date().toISOString()
         })
         .eq('id', String(id))
+        .select('id').single()
 
       if (error) {
-        console.error('Error updating status:', error)
+        setError('Unable to update this submission. Please refresh and try again.')
         return
       }
 
@@ -137,7 +131,7 @@ export default function ContactsAdmin() {
           : contact
       ))
     } catch (error) {
-      console.error('Error updating status:', error)
+      setError('Unable to update this submission. Please refresh and try again.')
     }
   }
 
@@ -148,20 +142,22 @@ export default function ContactsAdmin() {
     }
 
     try {
+      if (!(await verifyAccess())) return
       const { error } = await supabase
         .from('contact_submissions')
         .delete()
         .eq('id', String(id))
+        .select('id').single()
 
       if (error) {
-        console.error('Error deleting contact:', error)
+        setError('Unable to update this submission. Please refresh and try again.')
         return
       }
 
       // 更新本地状态
       setContacts(prev => prev.filter(contact => contact.id !== id))
     } catch (error) {
-      console.error('Error deleting contact:', error)
+      setError('Unable to update this submission. Please refresh and try again.')
     }
   }
 
@@ -285,9 +281,7 @@ export default function ContactsAdmin() {
               </div>
               <button 
                 onClick={async () => {
-                  localStorage.removeItem('adminLoggedIn')
-                  localStorage.removeItem('userRole')
-                  localStorage.removeItem('userEmail')
+                  await supabase.auth.signOut()
                   router.push('/auth/signin')
                 }}
                 className="bg-white/50 hover:bg-white/70 text-gray-900 px-4 py-2 rounded-lg font-medium transition-all duration-200 border border-white/30 hover:scale-105"

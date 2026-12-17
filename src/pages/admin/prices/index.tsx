@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import AdminLayout from '@/components/AdminLayout';
-import { createPublicClient } from '@/utils/supabase-public';
+import { getAdminActor } from '@/lib/admin/actor';
+import { getBrowserClient } from '@/lib/supabase/client';
 import Link from 'next/link';
 
 type UploadFile = { file: File; name: string; size: number };
@@ -18,9 +19,16 @@ type Product = {
   created_at: string;
 };
 
+async function isPriceAdmin() {
+  try {
+    return (await getAdminActor())?.role === 'admin';
+  } catch {
+    return false;
+  }
+}
+
 export default function AdminPrices() {
-  const supabase = useMemo(() => createPublicClient(), []);
-  const [userOk, setUserOk] = useState(false);
+  const [userOk, setUserOk] = useState<boolean | null>(null);
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -41,28 +49,24 @@ export default function AdminPrices() {
   const itemsPerPage = 20;
 
   useEffect(() => {
-    const check = async () => {
-      try {
-        const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true';
-        const role = localStorage.getItem('userRole');
-        if (isLoggedIn && (role === 'admin' || role === 'author')) {
-          setUserOk(true);
-          return;
-        }
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
-        const { data: p } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
-        if (p && (p.role === 'admin' || p.role === 'author')) setUserOk(true);
-      } catch (e) {
-        // ignore
-      }
-    };
-    check();
-  }, [supabase]);
+    let active = true;
+    isPriceAdmin().then(ok => { if (active) setUserOk(ok); });
+    return () => { active = false; };
+  }, []);
+
+  const priceClient = async () => {
+    if (!(await isPriceAdmin())) {
+      setUserOk(false);
+      return null;
+    }
+    return getBrowserClient();
+  };
 
   // 加载产品数据
   const loadProducts = async () => {
     try {
+      const supabase = await priceClient();
+      if (!supabase) return;
       setLoading(true);
       let query = supabase
         .from('prices')
@@ -84,8 +88,8 @@ export default function AdminPrices() {
       if (error) throw error;
       setProducts((data || []) as any);
       setTotalCount(count || 0);
-    } catch (e: any) {
-      setError(e.message);
+    } catch {
+      setError('Unable to access product prices. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -100,29 +104,35 @@ export default function AdminPrices() {
   // 删除产品
   const deleteProduct = async (id: string) => {
     try {
+      const supabase = await priceClient();
+      if (!supabase) return;
       const { error } = await supabase.from('prices').delete().eq('id', id);
       if (error) throw error;
       loadProducts();
       setDeleteConfirm(null);
-    } catch (e: any) {
-      setError(e.message);
+    } catch {
+      setError('Unable to access product prices. Please try again.');
     }
   };
 
   // 批量删除
   const bulkDelete = async (ids: string[]) => {
     try {
+      const supabase = await priceClient();
+      if (!supabase) return;
       const { error } = await supabase.from('prices').delete().in('id', ids);
       if (error) throw error;
       loadProducts();
-    } catch (e: any) {
-      setError(e.message);
+    } catch {
+      setError('Unable to access product prices. Please try again.');
     }
   };
 
   // 保存编辑
   const saveEdit = async (product: Product) => {
     try {
+      const supabase = await priceClient();
+      if (!supabase) return;
       const { error } = await supabase
         .from('prices')
         .update({
@@ -139,20 +149,22 @@ export default function AdminPrices() {
       if (error) throw error;
       setEditingProduct(null);
       loadProducts();
-    } catch (e: any) {
-      setError(e.message);
+    } catch {
+      setError('Unable to access product prices. Please try again.');
     }
   };
 
   // 添加新产品
   const addProduct = async (product: Omit<Product, 'id' | 'created_at'>) => {
     try {
+      const supabase = await priceClient();
+      if (!supabase) return;
       const { error } = await supabase.from('prices').insert([product]);
       if (error) throw error;
       setShowAddModal(false);
       loadProducts();
-    } catch (e: any) {
-      setError(e.message);
+    } catch {
+      setError('Unable to access product prices. Please try again.');
     }
   };
 
@@ -189,6 +201,10 @@ export default function AdminPrices() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
+      if (res.status === 401 || res.status === 403) {
+        setUserOk(false);
+        return;
+      }
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error || 'Upload failed');
       setResult(json);
@@ -204,7 +220,9 @@ export default function AdminPrices() {
       <AdminLayout>
         <div className="max-w-4xl mx-auto p-6">
           <h1 className="text-2xl font-bold mb-2">Prices Management</h1>
-          <p className="text-gray-900">Please login as admin/author to access this page. <Link href="/auth/signin" className="underline">Sign in</Link></p>
+          {userOk === null ? <p>Checking access…</p> : (
+            <p className="text-gray-900">Administrator access required. <Link href="/auth/signin" className="underline">Sign in</Link></p>
+          )}
         </div>
       </AdminLayout>
     );

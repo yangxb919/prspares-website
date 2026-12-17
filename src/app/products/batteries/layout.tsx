@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { wholesaleMoq, wholesaleProductProperties } from '@/utils/wholesale-schema';
+import { wholesaleProductProperties } from '@/utils/wholesale-schema';
 import { batteriesBuyingFaqs } from '@/data/category-buying-faqs';
 
 const metaTitle = 'Wholesale Phone Batteries iPhone Samsung from China | PRSPARES';
@@ -41,16 +41,6 @@ export default function BatteriesLayout({
     "brand": { "@type": "Brand", "name": "PRSPARES" },
     "additionalProperty": wholesaleProductProperties(20),
     "category": "iPhone Batteries",
-    "offers": {
-      "@type": "AggregateOffer",
-      "priceCurrency": "USD",
-      "lowPrice": "5",
-      "highPrice": "42",
-      "offerCount": "33",
-      "availability": "https://schema.org/InStock",
-      "seller": { "@type": "Organization", "name": "PRSPARES" },
-      "eligibleQuantity": wholesaleMoq(20)
-    },
   };
 
   const samsungBatterySchema = {
@@ -61,16 +51,6 @@ export default function BatteriesLayout({
     "brand": { "@type": "Brand", "name": "PRSPARES" },
     "additionalProperty": wholesaleProductProperties(20),
     "category": "Samsung Batteries",
-    "offers": {
-      "@type": "AggregateOffer",
-      "priceCurrency": "USD",
-      "lowPrice": "6",
-      "highPrice": "22",
-      "offerCount": "12",
-      "availability": "https://schema.org/InStock",
-      "seller": { "@type": "Organization", "name": "PRSPARES" },
-      "eligibleQuantity": wholesaleMoq(20)
-    },
   };
 
   const faqSchema = {

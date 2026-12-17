@@ -3,13 +3,12 @@
 import { useCallback, useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/supabase/client";
-import "../superdesign.css";
+import s from "../account.module.css";
 import Link from "next/link";
 
 function ResetPasswordClientInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -29,7 +28,6 @@ function ResetPasswordClientInner() {
     const type = searchParams.get("type");
     const token = searchParams.get("token");
 
-    console.log("Reset password page loaded with params:", { type, token: token ? "present" : "missing" });
 
     // 验证是否是密码重置链接
     if (type === "recovery" && token) {
@@ -44,7 +42,7 @@ function ResetPasswordClientInner() {
   // 验证 token 并建立会话
   const verifyToken = async (token: string) => {
     try {
-      console.log("Verifying token and establishing session...");
+
 
       const supabase = getBrowserClient();
 
@@ -55,18 +53,17 @@ function ResetPasswordClientInner() {
       });
 
       if (error) {
-        console.error("Token verification error:", error);
+
         setError("Invalid or expired password reset link. Please request a new one.");
         setValidToken(false);
         setChecking(false);
         return;
       }
 
-      console.log("Token verified successfully, session established:", data);
       setValidToken(true);
       setChecking(false);
     } catch (error: any) {
-      console.error("Unexpected error during token verification:", error);
+
       setError("Failed to verify reset link. Please try again.");
       setValidToken(false);
       setChecking(false);
@@ -92,8 +89,7 @@ function ResetPasswordClientInner() {
 
     try {
       const supabase = getBrowserClient();
-      
-      console.log("Attempting to update password...");
+
       
       // 更新密码
       const { data, error } = await supabase.auth.updateUser({
@@ -101,11 +97,10 @@ function ResetPasswordClientInner() {
       });
 
       if (error) {
-        console.error("Password update error:", error);
+
         throw error;
       }
 
-      console.log("Password updated successfully:", data);
       
       setSuccess(true);
       
@@ -115,7 +110,7 @@ function ResetPasswordClientInner() {
       }, 3000);
 
     } catch (err: any) {
-      console.error("Password reset error:", err);
+
       setError(err?.message || "Failed to reset password. Please try again.");
     } finally {
       setLoading(false);
@@ -129,23 +124,21 @@ function ResetPasswordClientInner() {
 
   if (checking) {
     return (
-      <div className="flex items-center justify-center min-h-[70vh]">
-        <div className="text-gray-400">Verifying reset link...</div>
-      </div>
+      <main className={s.pending} role="status">Verifying reset link...</main>
     );
   }
 
   if (!validToken) {
     return (
-      <div className="flex items-center justify-center min-h-[70vh]">
-        <div className="login-card w-full max-w-md p-8 space-y-6">
-          <div className="text-center">
-            <h1 className="text-3xl font-bold tracking-tight text-red-400">Invalid Link</h1>
-            <p className="text-gray-400 mt-2">This password reset link is invalid or has expired</p>
+      <main className={s.account}>
+        <div className={s.panel}>
+          <div>
+            <div className={s.eyebrow}>Wholesale account</div>
+            <h1>Invalid link</h1>
+            <p>This password reset link is invalid or has expired</p>
           </div>
-          
           {error && (
-            <div role="alert" className="text-sm text-red-400 text-center">
+            <div role="alert">
               {error}
             </div>
           )}
@@ -154,65 +147,65 @@ function ResetPasswordClientInner() {
             <button
               type="button"
               onClick={requestNewLink}
-              className="btn-primary w-full py-3 font-semibold"
+              className={s.primary}
             >
               Request New Reset Link
             </button>
-            
-            <p className="text-sm text-center text-gray-400">
+            <p className="text-center text-sm">
               Remember your password? <Link href="/login" className="underline">Login</Link>
             </p>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (success) {
     return (
-      <div className="flex items-center justify-center min-h-[70vh]">
-        <div className="login-card w-full max-w-md p-8 space-y-6">
-          <div className="text-center">
-            <div className="mx-auto w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mb-4">
-              <svg className="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <main className={s.account}>
+        <div className={s.panel}>
+          <div>
+            <div className={s.success}>
+              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-green-400">Password Reset Successful!</h1>
-            <p className="text-gray-400 mt-2">Your password has been updated successfully</p>
+            <div className={s.eyebrow}>Wholesale account</div>
+            <h1>Password reset</h1>
+            <p>Your password has been updated successfully</p>
           </div>
-          
-          <div role="status" className="text-sm text-green-400 text-center" aria-live="polite">
+          <div role="status" aria-live="polite">
             Redirecting to login page in 3 seconds...
           </div>
 
           <div>
-            <Link href="/login" className="btn-primary w-full py-3 font-semibold block text-center">
+            <Link href="/login" className={s.primary}>
               Go to Login
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="flex items-center justify-center min-h-[70vh]">
-      <div className="login-card w-full max-w-md p-8 space-y-6">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold tracking-tight">Reset Your Password</h1>
-          <p className="text-gray-400 mt-2">Enter your new password below</p>
+    <main className={s.account}>
+      <div className={s.panel}>
+        <div>
+          <div className={s.eyebrow}>Wholesale account</div>
+          <h1>Reset your password</h1>
+          <p>Enter your new password below</p>
         </div>
 
-        <form className="space-y-6" onSubmit={handleSubmit} aria-label="Reset password form">
+        <form onSubmit={handleSubmit} aria-label="Reset password form">
           {error && (
-            <div role="alert" className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+            <div role="alert">
               {error}
             </div>
           )}
 
           <div>
-            <label htmlFor="password" className="text-sm font-medium text-gray-300">
+            <label htmlFor="password">
               New Password
             </label>
             <input
@@ -221,17 +214,16 @@ function ResetPasswordClientInner() {
               name="password"
               required
               autoComplete="new-password"
-              className="form-input w-full px-4 py-3 mt-2"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               minLength={6}
             />
-            <p className="text-xs text-gray-500 mt-1">Must be at least 6 characters</p>
+            <p className={s.helper}>Must be at least 6 characters</p>
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="text-sm font-medium text-gray-300">
+            <label htmlFor="confirmPassword">
               Confirm New Password
             </label>
             <input
@@ -240,7 +232,6 @@ function ResetPasswordClientInner() {
               name="confirmPassword"
               required
               autoComplete="new-password"
-              className="form-input w-full px-4 py-3 mt-2"
               placeholder="••••••••"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -251,7 +242,7 @@ function ResetPasswordClientInner() {
           <div>
             <button 
               type="submit" 
-              className="btn-primary w-full py-3 font-semibold" 
+              className={s.primary}
               disabled={loading}
             >
               {loading ? "Resetting Password..." : "Reset Password"}
@@ -259,20 +250,18 @@ function ResetPasswordClientInner() {
           </div>
         </form>
 
-        <p className="text-sm text-center text-gray-400">
+        <p className="text-center text-sm">
           Remember your password? <Link href="/login" className="underline">Login</Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
     <Suspense fallback={
-      <div className="flex items-center justify-center min-h-[70vh]">
-        <div className="text-gray-400">Loading...</div>
-      </div>
+      <main className={s.pending} role="status">Loading...</main>
     }>
       <ResetPasswordClientInner />
     </Suspense>

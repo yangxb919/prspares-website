@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import s from '../account.module.css';
 
 type Product = {
   id: string;
@@ -14,32 +15,12 @@ type Product = {
 interface PricingClientProps {
   products: Product[] | null;
   error: any;
-  debug: boolean;
-}
-
-function formatPrice(specs: any) {
-  const price = specs?.price;
-  const currency = specs?.currency;
-  if (price == null) return "—";
-
-  // If price is already a formatted string, return it
-  if (typeof price === 'string') {
-    return price;
-  }
-
-  const cur = (currency || "USD").toUpperCase();
-  try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: cur }).format(price);
-  } catch {
-    return `${cur} ${price.toFixed(2)}`;
-  }
 }
 
 // Define categories and their filters
 const categories = [
   {
     brand: 'Apple',
-    icon: '🍎',
     subcategories: [
       // Based on actual database model values
       { name: 'iPhone 16e Repair Parts', filter: 'iPhone16e' },
@@ -81,7 +62,6 @@ const categories = [
   },
   {
     brand: 'Samsung',
-    icon: '📱',
     subcategories: [
       // Using database-compatible model naming format
       { name: 'Galaxy S25 Ultra Repair Parts', filter: 'GalaxyS25Ultra' },
@@ -108,7 +88,6 @@ const categories = [
   },
   {
     brand: 'Xiaomi',
-    icon: '📱',
     subcategories: [
       { name: 'Mi 14 Series', filter: 'Mi 14' },
       { name: 'Redmi Note Series', filter: 'Redmi Note' },
@@ -117,7 +96,6 @@ const categories = [
   },
   {
     brand: 'Huawei',
-    icon: '📱',
     subcategories: [
       { name: 'P60 Series', filter: 'P60' },
       { name: 'Mate 60 Series', filter: 'Mate 60' },
@@ -126,7 +104,7 @@ const categories = [
   }
 ];
 
-export default function PricingClient({ products: initialProducts, error: initialError, debug }: PricingClientProps) {
+export default function PricingClient({ products: initialProducts, error: initialError }: PricingClientProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<{url: string, title: string} | null>(null);
@@ -135,20 +113,26 @@ export default function PricingClient({ products: initialProducts, error: initia
   const [products, setProducts] = useState<Product[] | null>(initialProducts);
   const [error, setError] = useState<any>(initialError);
   const [loading, setLoading] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const latestQuery = useRef<AbortController | null>(null);
 
   // Pagination settings
   const PRODUCTS_PER_PAGE = 24; // 6 rows × 4 columns
 
   // Function to fetch products with filters
   const fetchProducts = async (model?: string, search?: string) => {
+    latestQuery.current?.abort();
+    const request = new AbortController();
+    latestQuery.current = request;
     setLoading(true);
     try {
       const params = new URLSearchParams();
       if (model) params.append('model', model);
       if (search) params.append('search', search);
 
-      const response = await fetch(`/api/products?${params.toString()}`);
+      const response = await fetch(`/api/products?${params.toString()}`, { signal: request.signal });
       const result = await response.json();
+      if (request.signal.aborted) return;
 
       if (response.ok) {
         setProducts(result.products);
@@ -157,14 +141,24 @@ export default function PricingClient({ products: initialProducts, error: initia
         setError({ message: result.error || 'Failed to fetch products' });
         setProducts([]);
       }
-    } catch (err) {
-      console.error('Error fetching products:', err);
+    } catch {
+      if (request.signal.aborted) return;
       setError({ message: 'Failed to fetch products' });
       setProducts([]);
     } finally {
-      setLoading(false);
+      if (!request.signal.aborted) setLoading(false);
     }
   };
+
+  useEffect(() => {
+    // The browser may accept input before React attaches its change handler.
+    const earlySearch = searchInput.current?.value;
+    if (earlySearch) {
+      setSearchTerm(earlySearch);
+      fetchProducts(undefined, earlySearch);
+    }
+    return () => latestQuery.current?.abort();
+  }, []);
 
   // Pagination calculations - now using products directly since filtering is done server-side
   const totalProducts = products?.length || 0;
@@ -228,61 +222,51 @@ export default function PricingClient({ products: initialProducts, error: initia
   }, [isModalOpen]);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white antialiased">
-      <main className="px-6 py-10 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row gap-8">
-          <aside className="w-full md:w-80 flex-shrink-0 bg-gray-800 p-6 space-y-6 rounded-lg border border-gray-700">
-            <div>
-              <h2 className="text-xl font-bold tracking-tight text-green-400 mb-4">Product Categories</h2>
-              <div className="relative">
-                <input
-                  type="search"
-                  placeholder="Search product..."
-                  value={searchTerm}
-                  onChange={handleSearchChange}
-                  className="w-full bg-gray-700 border-gray-600 text-white placeholder-gray-400 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors"
-                  aria-label="Search products"
-                />
-              </div>
-            </div>
-
-            {/* Brand Categories */}
-            <div className="space-y-4">
-              {categories.map((category, categoryIndex) => (
-                <div key={category.brand} className={`${categoryIndex < categories.length - 1 ? 'border-b border-gray-700 pb-4' : 'pb-4'}`}>
-                  <h3 className="text-lg font-medium text-white mb-3 flex items-center">
-                    <span className="mr-2">{category.icon}</span>
-                    {category.brand}
-                  </h3>
-                  <div className="ml-6 space-y-2">
-                    {category.subcategories.map((subcategory) => (
-                      <div
-                        key={subcategory.name}
-                        onClick={() => handleCategoryClick(subcategory.filter)}
-                        className={`cursor-pointer transition-colors text-sm ${
-                          selectedCategory === subcategory.filter
-                            ? 'text-green-400 font-medium'
-                            : 'text-gray-300 hover:text-green-400'
-                        }`}
-                      >
-                        {subcategory.name}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+    <div className={s.pricing}>
+      <main>
+        <div className={s.intro}>
+          <div className={s.wrap}>
+            <div className={s.eyebrow}>Wholesale account</div>
+            <h1>Product pricing<span>.</span></h1>
+            <input
+              ref={searchInput}
+              type="search"
+              placeholder="Search products…"
+              value={searchTerm}
+              onChange={handleSearchChange}
+              aria-label="Search products"
+            />
+          </div>
+        </div>
+        <div className={`${s.wrap} ${s.catalog}`}>
+          <aside>
+            <h2>Product categories</h2>
+            {categories.map(category => (
+              <details key={category.brand}>
+                <summary>{category.brand}</summary>
+                {category.subcategories.map(subcategory => (
+                  <button
+                    type="button"
+                    key={subcategory.name}
+                    onClick={() => handleCategoryClick(subcategory.filter)}
+                    aria-pressed={selectedCategory === subcategory.filter}
+                  >
+                    {subcategory.name}
+                  </button>
+                ))}
+              </details>
+            ))}
           </aside>
 
-          <section className="flex-1 min-w-0" id="products-section">
-            <div className="flex items-center justify-between mb-6">
-              <h1 className="text-3xl font-bold tracking-tight text-white">Product Pricing</h1>
-              <div className="text-sm text-gray-400">
-                {totalProducts > 0 ? (
+          <section className={s.results} id="products-section">
+            <div className={s.summary}>
+              <h2>Products</h2>
+              <div className="text-sm text-gray-600">
+                {error ? null : totalProducts > 0 ? (
                   <>
                     Showing {startIndex + 1}-{Math.min(endIndex, totalProducts)} of {totalProducts} products
                     {totalPages > 1 && (
-                      <span className="ml-2 text-gray-500">
+                      <span className="ml-2 text-gray-600">
                         (Page {currentPage} of {totalPages})
                       </span>
                     )}
@@ -291,11 +275,11 @@ export default function PricingClient({ products: initialProducts, error: initia
                   `Showing 0 of ${products?.length || 0} products`
                 )}
                 {selectedCategory && (
-                  <span className="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-900 text-green-300">
+                  <span className={s.filter}>
                     {selectedCategory}
                     <button
                       onClick={() => setSelectedCategory(null)}
-                      className="ml-1 hover:text-white"
+                      aria-label="Clear category"
                     >
                       ×
                     </button>
@@ -305,74 +289,46 @@ export default function PricingClient({ products: initialProducts, error: initia
             </div>
             
             {loading ? (
-              <div className="text-center py-12 bg-gray-800 rounded-lg border border-gray-700">
-                <div className="text-gray-400">
+              <div className={s.message}>
+                <div className="text-gray-600">
                   <svg className="animate-spin mx-auto h-12 w-12 text-green-500 mb-4" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  <h3 className="text-lg font-medium text-gray-300 mb-2">Loading products...</h3>
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">Loading products...</h3>
                 </div>
               </div>
             ) : error ? (
-              <div className="bg-red-900/20 border border-red-800 rounded-lg p-4">
-                <p className="text-red-400 font-medium">Unable to load products. Please try again later.</p>
-                {debug && (
-                  <pre className="mt-3 text-xs text-gray-400 whitespace-pre-wrap break-words bg-gray-800 p-3 rounded border border-gray-700">
-                    {String(error.message || "")}
-                  </pre>
-                )}
+              <div className="bg-red-50 rounded-md p-4" role="alert">
+                <p className="text-red-800 font-medium">Unable to load products. Please try again later.</p>
               </div>
             ) : (Array.isArray(currentProducts) && currentProducts.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <div className={s.cards}>
                   {currentProducts.map((p) => {
-                  const imageUrl = p.images && p.images.length > 0 ? p.images[0] : "/placeholder.png";
-                  return (
-                    <div
-                      key={p.id}
-                      className="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden hover:bg-gray-750 hover:border-gray-600 transition-all duration-300 hover:transform hover:scale-105 hover:shadow-lg group relative"
-                    >
-                      <img
-                        src={imageUrl}
-                        alt={p.title || "Product image"}
-                        className="w-full h-48 object-cover cursor-pointer hover:opacity-90 transition-opacity duration-300"
-                        onClick={() => handleImageClick(imageUrl, p.title || "Product image")}
-                      />
-                      <div className="p-4">
-                        <div className="relative">
-                          <h3
-                            className="font-semibold text-lg text-white mb-2 line-clamp-2 cursor-help transition-all duration-300"
-                            title={p.title ?? "Untitled"}
-                          >
-                            {p.title ?? "Untitled"}
-                          </h3>
-
-                          {/* Enhanced Tooltip for full title on hover */}
-                          {(p.title && p.title.length > 40) && (
-                            <div className="tooltip absolute bottom-full left-0 mb-2">
-                              {p.title}
-                              <div className="absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800"></div>
-                            </div>
-                          )}
-                        </div>
-                        <p className="text-green-400 font-medium text-xl">
-                          {formatPrice(p.specs)}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
+                    const imageUrl = p.images?.[0];
+                    return (
+                      <article key={p.id}>
+                        {imageUrl && (
+                          <button type="button" onClick={() => handleImageClick(imageUrl, p.title || "Product image")}
+                            aria-label={`Enlarge ${p.title || 'product image'}`}>
+                            <img src={imageUrl} alt={p.title || "Product image"} loading="lazy" />
+                          </button>
+                        )}
+                        <h3>{p.title ?? "Untitled"}</h3>
+                        <a href={`/wholesale-inquiry?product=${encodeURIComponent(p.title || '')}#quote-form`} className="hover:underline">Request a quote →</a>
+                      </article>
+                    );
+                  })}
                 </div>
 
                 {/* Pagination Controls */}
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-center mt-8 space-x-2">
+                  <div className={s.pagination}>
                     {/* Previous Button */}
                     <button
                       onClick={() => handlePageChange(currentPage - 1)}
                       disabled={currentPage === 1}
-                      className="px-3 py-2 text-sm font-medium text-gray-300 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
                     >
                       Previous
                     </button>
@@ -404,11 +360,7 @@ export default function PricingClient({ products: initialProducts, error: initia
                           <button
                             key={page}
                             onClick={() => handlePageChange(page)}
-                            className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
-                              currentPage === page
-                                ? 'bg-green-600 text-white border border-green-500'
-                                : 'text-gray-300 bg-gray-800 border border-gray-700 hover:bg-gray-700 hover:text-white'
-                            }`}
+                            aria-current={currentPage === page ? 'page' : undefined}
                           >
                             {page}
                           </button>
@@ -420,7 +372,6 @@ export default function PricingClient({ products: initialProducts, error: initia
                     <button
                       onClick={() => handlePageChange(currentPage + 1)}
                       disabled={currentPage === totalPages}
-                      className="px-3 py-2 text-sm font-medium text-gray-300 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
                     >
                       Next
                     </button>
@@ -428,25 +379,21 @@ export default function PricingClient({ products: initialProducts, error: initia
                 )}
               </>
             ) : (
-              <div className="text-center py-12 bg-gray-800 rounded-lg border border-gray-700">
-                <div className="text-gray-400">
+              <div className={s.message}>
+                <div className="text-gray-600">
                   <svg className="mx-auto h-12 w-12 text-gray-500 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                   </svg>
-                  <h3 className="text-lg font-medium text-gray-300 mb-2">
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">
                     {(searchTerm || selectedCategory) ? 'No matching products found' : 'No products yet'}
                   </h3>
-                  <p className="text-sm text-gray-400">
+                  <p className="text-sm text-gray-600">
                     {(searchTerm || selectedCategory) 
                       ? 'Try adjusting your search or filter criteria.' 
-                      : 'Products will appear here once they are imported.'
+                      : 'Check back later for available products.'
                     }
                   </p>
-                  {!(searchTerm || selectedCategory) && (
-                    <p className="mt-2 text-xs text-gray-500">
-                      Import CSV using: <code className="bg-gray-700 px-2 py-1 rounded text-green-400">npm run import:products -- path/to/file.csv</code>
-                    </p>
-                  )}
+
                 </div>
               </div>
             ))}
@@ -464,7 +411,7 @@ export default function PricingClient({ products: initialProducts, error: initia
             {/* Close button */}
             <button
               onClick={closeModal}
-              className="absolute -top-12 right-0 text-white hover:text-gray-300 transition-colors duration-200 z-10 bg-black bg-opacity-50 rounded-full p-2"
+              className="absolute top-2 right-2 text-white hover:text-gray-300 transition-colors duration-200 z-10 bg-black bg-opacity-50 rounded-full p-2"
               aria-label="Close image"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

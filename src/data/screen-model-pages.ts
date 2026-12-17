@@ -34,9 +34,9 @@ export const SCREEN_MODEL_PAGES: ScreenModelPage[] = [
   {
     slug: 'iphone-13',
     model: 'iPhone 13',
-    metaTitle: 'iPhone 13 Screen Wholesale: OLED, Incell & Original Prices',
+    metaTitle: 'iPhone 13 Screen Wholesale: OLED, Incell & Original Quotes',
     metaDescription:
-      'Wholesale iPhone 13 screen assemblies by grade (Original, Soft OLED, Hard OLED, Incell) with 10+/50+/200+ prices and stock status. 10-pcs mixed order minimum.',
+      'Wholesale iPhone 13 screen assemblies by grade (Original, Soft OLED, Hard OLED, Incell) with quotes for 10+/50+/200+ units. 10-pcs mixed order minimum.',
     facts: [
       {
         label: 'Original display',
@@ -77,9 +77,9 @@ export const SCREEN_MODEL_PAGES: ScreenModelPage[] = [
   {
     slug: 'iphone-15-pro',
     model: 'iPhone 15 Pro',
-    metaTitle: 'iPhone 15 Pro Screen Wholesale: OLED, Incell & Original Prices',
+    metaTitle: 'iPhone 15 Pro Screen Wholesale: OLED, Incell & Original Quotes',
     metaDescription:
-      'Wholesale iPhone 15 Pro screen assemblies by grade (Original, Soft OLED, Hard OLED, Incell) with 10+/50+/200+ prices and stock status. 10-pcs mixed order minimum.',
+      'Wholesale iPhone 15 Pro screen assemblies by grade (Original, Soft OLED, Hard OLED, Incell) with quotes for 10+/50+/200+ units. 10-pcs mixed order minimum.',
     facts: [
       {
         label: 'Original display',
@@ -118,7 +118,7 @@ export const SCREEN_MODEL_PAGES: ScreenModelPage[] = [
     model: 'iPhone 17 Pro Max',
     metaTitle: 'iPhone 17 Pro Max Screen Wholesale: OLED, Incell & Original',
     metaDescription:
-      'Wholesale iPhone 17 Pro Max screen assemblies by grade (Original, Soft OLED, Hard OLED, Incell) with 10+/50+/200+ prices and stock status. 10-pcs mixed order minimum.',
+      'Wholesale iPhone 17 Pro Max screen assemblies by grade (Original, Soft OLED, Hard OLED, Incell) with quotes for 10+/50+/200+ units. 10-pcs mixed order minimum.',
     facts: [
       {
         label: 'Original display',

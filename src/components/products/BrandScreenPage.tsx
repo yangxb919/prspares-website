@@ -1,3 +1,7 @@
+import ProductHero from '@/components/products/ProductHero';
+import s from '@/app/products/products.module.css';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import { priceExample } from '@/data/public-prices';
 import Link from 'next/link';
 import JsonLd from '@/components/JsonLd';
 import WholesaleScreenTable from '@/components/products/WholesaleScreenTable';
@@ -14,8 +18,6 @@ import { SCREEN_MODEL_PAGES } from '@/data/screen-model-pages';
 // No Product/AggregateOffer schema here — /products/screens stays the single
 // price-authority page.
 
-const money = (n: number) => `$${n.toFixed(2)}`;
-
 function brandRows(label: string) {
   return IPHONE_SCREEN_CATALOG.filter((r) => r.brand === label);
 }
@@ -28,8 +30,7 @@ function gradeList(label: string) {
       def: g,
       skuCount: gr.length,
       modelCount: new Set(gr.map((r) => r.model)).size,
-      minP10: Math.min(...gr.map((r) => r.p10)),
-      maxP10: Math.max(...gr.map((r) => r.p10)),
+      price: gr.find((r) => r.price)?.price,
     };
   });
 }
@@ -46,17 +47,8 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
   const rows = brandRows(brand.label);
   const stats = gradeList(brand.label);
   const models = new Set(rows.map((r) => r.model)).size;
-  const low = Math.min(...rows.map((r) => r.p10));
-  const high = Math.max(...rows.map((r) => r.p10));
-
-  // Real price example for the FAQ: iPhone 13 if the brand stocks it, else the
-  // model with the most SKUs in this brand's line.
-  const exampleModel = rows.some((r) => r.model === 'iPhone 13')
-    ? 'iPhone 13'
-    : [...new Set(rows.map((r) => r.model))]
-        .map((m) => ({ m, n: rows.filter((r) => r.model === m).length }))
-        .sort((a, b) => b.n - a.n)[0].m;
-  const examplePrice = Math.min(...rows.filter((r) => r.model === exampleModel).map((r) => r.p10));
+  const examples = rows.flatMap((r) => r.price ? [priceExample(r.price)] : []);
+  const pricing = [...examples, 'Send your model, grade and quantity for a quote.'].join('. ');
 
   const sibling = SCREEN_BRANDS.find((b) => b.key !== brand.key)!;
   const siblingMix = gradeMixSentence(sibling.label);
@@ -69,8 +61,6 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
   const siblingModelSet = new Set(siblingRows.map((r) => r.model));
   const brandModelList = [...new Set(rows.map((r) => r.model))];
   const onlyHere = brandModelList.filter((m) => !siblingModelSet.has(m));
-  const siblingLow = Math.min(...siblingRows.map((r) => r.p10));
-  const siblingHigh = Math.max(...siblingRows.map((r) => r.p10));
   const topGrade = [...stats].sort((a, b) => b.skuCount - a.skuCount)[0];
   const linePct = Math.round((topGrade.skuCount / rows.length) * 100);
 
@@ -78,7 +68,7 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
   const faqs: { q: string; a: string }[] = [
     {
       q: `What is a ${brand.label} iPhone screen?`,
-      a: `${brand.definition} PRSPARES currently stocks ${rows.length} ${brand.label} iPhone screen assemblies covering ${models} iPhone models, priced ${money(low)}–${money(high)} per unit at the 10-unit wholesale tier.`,
+      a: `${brand.definition} PRSPARES currently stocks ${rows.length} ${brand.label} iPhone screen assemblies covering ${models} iPhone models.`,
     },
     {
       q: brand.gradeFaqQ,
@@ -86,7 +76,7 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
     },
     {
       q: `How much do ${brand.label} iPhone screens cost wholesale?`,
-      a: `${brand.label} iPhone screens run ${money(low)}–${money(high)} per unit at the 10-unit tier on the current price sheet — for example, an ${exampleModel} ${brand.label} assembly starts at ${money(examplePrice)}. Prices step down at the 50+ and 200+ tiers, and wholesale rates move frequently, so confirm a live quote before ordering.`,
+      a: pricing,
     },
     {
       q: 'GX vs JK — which should I stock?',
@@ -95,7 +85,7 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
     {
       q: `Which iPhone models does ${brand.label} cover that ${sibling.label} does not?`,
       a: onlyHere.length
-        ? `On the current price sheet ${onlyHere.length} model${onlyHere.length > 1 ? 's are' : ' is'} available under the ${brand.label} label but not under ${sibling.label}: ${onlyHere.join(', ')}. ${brand.label} spans ${models} iPhone models at ${money(low)}–${money(high)} per unit versus ${siblingModelSet.size} models at ${money(siblingLow)}–${money(siblingHigh)} for ${sibling.label}, so model coverage — not just grade — is often what decides which brand a shop standardises on.`
+        ? `On the current price sheet ${onlyHere.length} model${onlyHere.length > 1 ? 's are' : ' is'} available under the ${brand.label} label but not under ${sibling.label}: ${onlyHere.join(', ')}. ${brand.label} spans ${models} iPhone models versus ${siblingModelSet.size} for ${sibling.label}, so model coverage — not just grade — is often what decides which brand a shop standardises on.`
         : `Every iPhone model we stock under ${brand.label} is also available under ${sibling.label}, so the choice between them comes down to grade mix and price rather than model coverage.`,
     },
     {
@@ -104,7 +94,7 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
     },
     {
       q: `What warranty applies to ${brand.label} screens?`,
-      a: `Every ${brand.label} screen ships with the same 12-month warranty and RMA support as the rest of our catalog. Batches pass incoming and outgoing QC (touch, brightness, True Tone where applicable) before dispatch. There is no single-model MOQ: mix ${brand.label} SKUs with any other models, grades and product categories, and the published 10+ tier price applies to every line once the order totals 10 pieces.`,
+      a: `Every ${brand.label} screen ships with the same 12-month warranty and RMA support as the rest of our catalog. Batches pass incoming and outgoing QC (touch, brightness, True Tone where applicable) before dispatch. There is no single-model MOQ: mix ${brand.label} SKUs with any other models, grades and product categories, and the 10+ tier applies once the order totals 10 pieces.`,
     },
     {
       q: `Is PRSPARES affiliated with the ${brand.label} factory?`,
@@ -149,73 +139,53 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
       <JsonLd data={faqSchema} />
 
       {/* Hero + definitional short answer */}
-      <section className="bg-[#18212c] py-14 md:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-sm font-bold text-[#7ee2b0]">{brand.label} panel brand · wholesale price list</p>
-          <h1 className="mt-3 max-w-4xl text-3xl font-black text-white md:text-5xl">{brand.h1}</h1>
-          <p className="mt-5 max-w-3xl text-base leading-7 text-[#c3ccd6]">
-            {brand.definition} PRSPARES stocks {rows.length} {brand.label} iPhone screen assemblies covering {models}{' '}
-            iPhone models at {money(low)}–{money(high)} per unit, with tiered 10/50/200 wholesale pricing and a
-            12-month warranty. There is no single-model MOQ — mix models and categories to reach the 10-piece order
-            minimum.
-          </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="#price-list"
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#ff8a2a] px-6 py-3 text-base font-bold text-white transition hover:bg-[#e97313]"
-            >
-              See {brand.label} Prices
-            </Link>
-            <Link
-              href="/wholesale-inquiry#quote-form"
-              className="inline-flex items-center justify-center gap-2 rounded-md border border-[#3a4656] bg-transparent px-6 py-3 text-base font-bold text-white transition hover:border-[#7ee2b0]"
-            >
-              Get a Wholesale Quote
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ProductHero image="screens" label={brand.label} parent={{ name: 'Screens', href: '/products/screens' }}
+        title={`${brand.label} iPhone screens`}
+        description={<>Choose from {rows.length} {brand.label} display assemblies for {models} iPhone models. Compare panel grades and request a quote for your model mix.</>}>
+        <a href="#price-list" className={s.primary}>View options <ArrowDown /></a>
+        <Link className={s.secondary} href="/wholesale-inquiry#quote-form">Get a quote <ArrowUpRight /></Link>
+      </ProductHero>
 
       {/* Grade breakdown for this brand — computed */}
-      <section className="bg-[#faf8f3] py-14 md:py-20">
+      <section className="bg-[#f4f6f4] py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-sm font-bold text-[#0b6b45]">What&apos;s in the {brand.label} line</p>
-          <h2 className="mt-3 text-3xl font-black text-[#18212c] md:text-4xl">
+          <p className="text-sm font-bold text-[#116b44]">What&apos;s in the {brand.label} line</p>
+          <h2 className="mt-3 text-3xl font-semibold text-[#101816] md:text-4xl">
             {brand.label} Screens by Grade
           </h2>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-[#52606d]">
+          <p className="mt-4 max-w-3xl text-base leading-7 text-[#54645b]">
             {brand.positioning} Grade definitions follow our{' '}
-            <Link href="/products/screens-grade-guide" className="font-bold text-[#0b6b45] underline decoration-2 underline-offset-2">
+            <Link href="/products/screens-grade-guide" className="font-bold text-[#116b44] underline decoration-2 underline-offset-2">
               four-grade standard
             </Link>{' '}
             used across the whole catalog.
           </p>
           <div className="mt-8 grid gap-6 md:grid-cols-2">
-            {stats.map(({ def, skuCount, modelCount, minP10, maxP10 }) => (
-              <div key={def.key} className="rounded-lg border border-[#e4dccb] bg-white p-6">
-                <h3 className="text-xl font-black text-[#18212c]">
+            {stats.map(({ def, skuCount, modelCount, price }) => (
+              <div key={def.key} className="rounded-lg border border-[#dbe1dd] bg-white p-6">
+                <h3 className="text-xl font-semibold text-[#101816]">
                   {brand.label} {def.label}
                 </h3>
-                <p className="mt-3 text-sm leading-6 text-[#52606d]">{def.note}</p>
+                <p className="mt-3 text-sm leading-6 text-[#54645b]">{def.note}</p>
                 <dl className="mt-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-4">
-                    <dt className="font-bold text-[#18212c]">In stock</dt>
-                    <dd className="text-[#52606d]">
+                    <dt className="font-bold text-[#101816]">Catalog</dt>
+                    <dd className="text-[#54645b]">
                       {skuCount} SKUs · {modelCount} iPhone models
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="font-bold text-[#18212c]">Price (10+ units)</dt>
-                    <dd className="font-mono font-bold text-[#0b6b45]">
-                      {money(minP10)} – {money(maxP10)}
+                    <dt className="font-bold text-[#101816]">Price (10+ units)</dt>
+                    <dd className="font-mono font-bold text-[#116b44]">
+                      {price ? priceExample(price) : 'On request'}
                     </dd>
                   </div>
                 </dl>
                 <div className="mt-5">
                   <WaQuickLink
-                    message={waProductPrefill(`${brand.label} ${def.label} iPhone screens`, minP10)}
+                    message={waProductPrefill(`${brand.label} ${def.label} iPhone screens`)}
                     eventLabel={`Brand Page WA: ${brand.label} ${def.label}`}
-                    className="text-sm font-bold text-[#0b6b45] hover:text-[#1f7a52]"
+                    className="text-sm font-bold text-[#116b44] hover:text-[#1f7a52]"
                   >
                     WhatsApp for {brand.label} {def.label} stock
                   </WaQuickLink>
@@ -228,12 +198,12 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
 
       {/* Model pages that carry this brand — deep links into each model's grade sections */}
       {SCREEN_MODEL_PAGES.some((p) => rows.some((r) => r.model === p.model)) && (
-        <div className="mx-auto max-w-7xl px-4 pt-10 text-sm leading-6 text-[#52606d] sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 pt-10 text-sm leading-6 text-[#54645b] sm:px-6 lg:px-8">
           {brand.label} screens by model:{' '}
           {SCREEN_MODEL_PAGES.filter((p) => rows.some((r) => r.model === p.model)).map((p, i) => (
             <span key={p.slug}>
               {i > 0 && ' · '}
-              <Link href={`/products/screens/${p.slug}`} className="font-bold text-[#0b6b45] hover:text-[#ff8a2a]">
+              <Link href={`/products/screens/${p.slug}`} className="font-bold text-[#116b44] hover:text-[#116b44]">
                 {p.model}
               </Link>
             </span>
@@ -245,41 +215,40 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
       <WholesaleScreenTable brand={brand.label} />
 
       {/* Brand comparison + sibling cross-link */}
-      <section className="bg-[#faf8f3] py-14 md:py-20">
+      <section className="bg-[#f4f6f4] py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-black text-[#18212c] md:text-4xl">
+          <h2 className="text-3xl font-semibold text-[#101816] md:text-4xl">
             {brand.label} vs {sibling.label}: Which Fits Your Menu?
           </h2>
           <div className="mt-8 grid gap-6 md:grid-cols-2">
-            <div className="rounded-lg border-2 border-[#0b6b45] bg-white p-6">
-              <h3 className="text-lg font-black text-[#18212c]">{brand.label}</h3>
-              <p className="mt-3 text-sm leading-6 text-[#52606d]">
-                {gradeMixSentence(brand.label)} across {models} iPhone models, {money(low)}–{money(high)} at the 10+
-                tier. {brand.bestFor}
+            <div className="rounded-lg border-2 border-[#116b44] bg-white p-6">
+              <h3 className="text-lg font-semibold text-[#101816]">{brand.label}</h3>
+              <p className="mt-3 text-sm leading-6 text-[#54645b]">
+                {gradeMixSentence(brand.label)} across {models} iPhone models. {brand.bestFor}
               </p>
             </div>
-            <div className="rounded-lg border border-[#e4dccb] bg-white p-6">
-              <h3 className="text-lg font-black text-[#18212c]">{sibling.label}</h3>
-              <p className="mt-3 text-sm leading-6 text-[#52606d]">
+            <div className="rounded-lg border border-[#dbe1dd] bg-white p-6">
+              <h3 className="text-lg font-semibold text-[#101816]">{sibling.label}</h3>
+              <p className="mt-3 text-sm leading-6 text-[#54645b]">
                 {siblingMix}. {sibling.bestFor}
               </p>
               <Link
                 href={`/products/screens/${sibling.key}`}
-                className="mt-4 inline-block text-sm font-bold text-[#ff8a2a] hover:text-[#0b6b45]"
+                className="mt-4 inline-block text-sm font-bold text-[#116b44] hover:text-[#116b44]"
               >
-                See {sibling.label} prices →
+                See {sibling.label} options →
               </Link>
             </div>
           </div>
 
           {/* Model-coverage delta — computed per brand, so this block differs on every brand page */}
-          <div className="mt-8 rounded-lg border border-[#e4dccb] bg-white p-6">
-            <h3 className="text-lg font-black text-[#18212c]">
+          <div className="mt-8 rounded-lg border border-[#dbe1dd] bg-white p-6">
+            <h3 className="text-lg font-semibold text-[#101816]">
               Model coverage: what only {brand.label} covers
             </h3>
             {onlyHere.length > 0 ? (
               <>
-                <p className="mt-3 text-sm leading-6 text-[#52606d]">
+                <p className="mt-3 text-sm leading-6 text-[#54645b]">
                   {onlyHere.length} iPhone model{onlyHere.length > 1 ? 's are' : ' is'} currently on our price sheet
                   under the {brand.label} label but not under {sibling.label}. If your repair menu leans on{' '}
                   {onlyHere.length > 1 ? 'these models' : 'this model'}, standardising on {brand.label} keeps one panel
@@ -289,7 +258,7 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
                   {onlyHere.map((m) => (
                     <li
                       key={m}
-                      className="rounded border border-[#e4dccb] bg-[#faf8f3] px-3 py-1 text-sm font-bold text-[#18212c]"
+                      className="rounded border border-[#dbe1dd] bg-[#f4f6f4] px-3 py-1 text-sm font-bold text-[#101816]"
                     >
                       {m}
                     </li>
@@ -297,16 +266,15 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
                 </ul>
               </>
             ) : (
-              <p className="mt-3 text-sm leading-6 text-[#52606d]">
+              <p className="mt-3 text-sm leading-6 text-[#54645b]">
                 Every model we stock under {brand.label} is also available under {sibling.label}, so the decision comes
                 down to grade mix and price rather than coverage.
               </p>
             )}
-            <p className="mt-4 text-sm leading-6 text-[#52606d]">
+            <p className="mt-4 text-sm leading-6 text-[#54645b]">
               Line balance: {linePct}% of the {rows.length} {brand.label} SKUs we stock are {topGrade.def.label}
               {stats.length > 1 ? `, with the rest split across ${stats.length - 1} other grade${stats.length > 2 ? 's' : ''}` : ''}
-              . {brand.label} spans {money(low)}–{money(high)} at the 10+ tier; {sibling.label} spans {money(siblingLow)}
-              –{money(siblingHigh)}.
+              .
             </p>
           </div>
         </div>
@@ -315,16 +283,16 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
       {/* FAQ — visible content mirrors FAQPage schema exactly */}
       <section className="py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-black text-[#18212c] md:text-4xl">Frequently Asked Questions</h2>
+          <h2 className="text-3xl font-semibold text-[#101816] md:text-4xl">Frequently Asked Questions</h2>
           <div className="mt-8 space-y-6">
             {faqs.map((f) => (
-              <div key={f.q} className="rounded-lg border border-[#e4dccb] bg-white p-6">
-                <h3 className="text-lg font-bold text-[#18212c]">{f.q}</h3>
-                <p className="mt-3 text-sm leading-6 text-[#52606d]">{f.a}</p>
+              <div key={f.q} className="rounded-lg border border-[#dbe1dd] bg-white p-6">
+                <h3 className="text-lg font-bold text-[#101816]">{f.q}</h3>
+                <p className="mt-3 text-sm leading-6 text-[#54645b]">{f.a}</p>
               </div>
             ))}
           </div>
-          <p className="mt-8 text-xs leading-5 text-[#8a94a0]">
+          <p className="mt-8 text-xs leading-5 text-[#5c6964]">
             {brand.label} is an independent third-party panel manufacturer. PRSPARES is an independent wholesale
             supplier and is not affiliated with, endorsed by or authorized by any device or panel maker — brand names
             identify part compatibility and panel origin only.
@@ -333,25 +301,25 @@ export default function BrandScreenPage({ brand }: { brand: ScreenBrandDef }) {
       </section>
 
       {/* CTA band */}
-      <section className="bg-[#faf8f3] py-14 md:py-20">
+      <section className="bg-[#f4f6f4] py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-black text-[#18212c] md:text-4xl">
+          <h2 className="text-3xl font-semibold text-[#101816] md:text-4xl">
             Ready to Price Your {brand.label} Order?
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-[#52606d]">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-[#54645b]">
             Send your model list and quantities — we quote {brand.label} alongside any other grades with live
             10/50/200 tier pricing, batch QC and a 12-month warranty.
           </p>
           <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
               href="/wholesale-inquiry#quote-form"
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#ff8a2a] px-6 py-3 text-base font-bold text-white transition hover:bg-[#e97313]"
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#95f28e] px-6 py-3 text-base font-bold text-[#0c2413] transition hover:bg-[#b5ffae]"
             >
               Get a Wholesale Quote
             </Link>
             <Link
               href="/products/screens#price-list"
-              className="inline-flex items-center justify-center gap-2 rounded-md border border-[#ded6c8] bg-white px-6 py-3 text-base font-bold text-[#18212c] transition hover:border-[#0b6b45]"
+              className="inline-flex items-center justify-center gap-2 rounded-md border border-[#dbe1dd] bg-white px-6 py-3 text-base font-bold text-[#101816] transition hover:border-[#116b44]"
             >
               Browse the Full Price List
             </Link>

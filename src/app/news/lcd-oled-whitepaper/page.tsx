@@ -3,21 +3,23 @@
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronRight, ArrowUp, Tag, Monitor, Microscope, BarChart3, TestTube, Shield, TrendingUp, Settings } from 'lucide-react';
+import { ReportContents, ReportHero } from '../ReportHero';
+import s from '../reports.module.css';
+import { ArrowUp, BarChart3, ChevronRight, Monitor, Palette, Scale, Settings, Shield, Sun, Tag, TestTube, TrendingUp, Zap } from 'lucide-react';
 
 const LCDOLEDWhitepaperPage = () => {
   const [activeSection, setActiveSection] = useState('overview');
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   const sections = [
-    { id: 'overview', title: 'Overview & Executive Summary', icon: '📊' },
-    { id: 'technology', title: 'Technology Principles', icon: '🔬' },
-    { id: 'history', title: 'Technology Development', icon: '📈' },
-    { id: 'parameters', title: 'Quality Parameters', icon: '📏' },
-    { id: 'testing', title: 'Testing Methods', icon: '🧪' },
-    { id: 'reliability', title: 'Reliability Testing', icon: '🛡️' },
-    { id: 'market', title: 'Market Analysis', icon: '💼' },
-    { id: 'decision', title: 'Decision Framework', icon: '⚙️' }
+    { id: 'overview', title: 'Overview & Executive Summary' },
+    { id: 'technology', title: 'Technology Principles' },
+    { id: 'history', title: 'Technology Development' },
+    { id: 'parameters', title: 'Quality Parameters' },
+    { id: 'testing', title: 'Testing Methods' },
+    { id: 'reliability', title: 'Reliability Testing' },
+    { id: 'market', title: 'Market Analysis' },
+    { id: 'decision', title: 'Decision Framework' }
   ];
 
   useEffect(() => {
@@ -55,90 +57,32 @@ const LCDOLEDWhitepaperPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header with Navigation */}
-      <header className="bg-white shadow-sm border-b sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-2 text-sm text-gray-600">
-              <Link href="/" className="hover:text-blue-600">Home</Link>
-              <ChevronRight className="w-4 h-4" />
-              <Link href="/news" className="hover:text-blue-600">News</Link>
-              <ChevronRight className="w-4 h-4" />
-              <span className="text-gray-900">LCD/OLED Quality & Testing Whitepaper</span>
-            </div>
-          </div>
-        </div>
-      </header>
+    <main className={s.reports}>
+      <ReportHero path="/news/lcd-oled-whitepaper" title="LCD/OLED Quality & Testing Whitepaper"
+        summary="Comprehensive analysis of display technology principles, evaluation standards, and testing methods for professional equipment procurement decisions">
+        <button type="button" onClick={() => scrollToSection('overview')} className={s.primary}>
+          Start Reading <ChevronRight aria-hidden />
+        </button>
+      </ReportHero>
 
-      {/* Hero Section */}
-      <section className="relative py-20 overflow-hidden">
-        <div className="absolute inset-0">
-          <Image
-            src="/images/news/hero-display-tech.jpg"
-            alt="LCD/OLED Display Technology"
-            fill
-            className="object-cover"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40"></div>
-        </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white">
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight">
-            LCD/OLED Quality & Testing Whitepaper
-          </h1>
-          <p className="text-xl md:text-2xl mb-8 leading-relaxed opacity-90 max-w-4xl mx-auto">
-            Comprehensive analysis of display technology principles, evaluation standards, and testing methods for professional equipment procurement decisions
-          </p>
-          <button
-            onClick={() => scrollToSection('overview')}
-            className="inline-flex items-center px-8 py-4 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-all duration-300 transform hover:scale-105"
-          >
-            Start Reading
-            <ArrowUp className="w-5 h-5 ml-2 rotate-90" />
-          </button>
-        </div>
-      </section>
+      <div className={s.wrap}>
+        <div className={s.reading}>
+          <ReportContents>
+            {sections.map(section => (
+              <button key={section.id} type="button" onClick={() => scrollToSection(section.id)}
+                aria-current={activeSection === section.id ? 'location' : undefined}>
+                {section.title}
+              </button>
+            ))}
+          </ReportContents>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar Navigation - Desktop */}
-          <div className="hidden lg:block lg:w-1/4">
-            <div className="sticky top-24">
-              <div className="bg-white rounded-lg shadow-sm border p-6">
-                <h3 className="font-semibold text-gray-900 mb-4 flex items-center">
-                  <Tag className="w-4 h-4 mr-2" />
-                  Table of Contents
-                </h3>
-                <nav className="space-y-2">
-                  {sections.map((section) => (
-                    <button
-                      key={section.id}
-                      onClick={() => scrollToSection(section.id)}
-                      className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors flex items-center space-x-2 ${
-                        activeSection === section.id
-                          ? 'bg-blue-50 text-blue-700 border-l-2 border-blue-500'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                      }`}
-                    >
-                      <span>{section.icon}</span>
-                      <span>{section.title}</span>
-                    </button>
-                  ))}
-                </nav>
-              </div>
-            </div>
-          </div>
-
-          {/* Main Content */}
-          <div className="lg:w-3/4">
+          <div className={s.content}>
             <div className="space-y-16">
 
               {/* Overview Section */}
               <section id="overview" className="bg-white rounded-lg shadow-sm border p-8">
                 <div className="mb-12">
                   <h2 className="text-3xl font-bold text-gray-900 mb-4 flex items-center">
-                    <span className="text-4xl mr-3">📊</span>
                     Whitepaper Overview & Executive Summary
                   </h2>
                   <p className="text-lg text-gray-600 leading-relaxed">
@@ -182,7 +126,6 @@ const LCDOLEDWhitepaperPage = () => {
               <section id="technology" className="bg-white rounded-lg shadow-sm border p-8">
                 <div className="mb-12">
                   <h2 className="text-3xl font-bold text-gray-900 mb-4 flex items-center">
-                    <span className="text-4xl mr-3">🔬</span>
                     Display Technology Principles
                   </h2>
                   <p className="text-lg text-gray-600 leading-relaxed">
@@ -345,7 +288,7 @@ const LCDOLEDWhitepaperPage = () => {
                 </div>
 
                 {/* Call to Action - Technology */}
-                <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-8 rounded-lg text-center mt-8">
+                <div className={s.cta}>
                   <h3 className="text-2xl font-bold mb-4">Need High-Quality Display Components?</h3>
                   <p className="text-lg mb-6 opacity-90">
                     Explore our comprehensive range of LCD and OLED display components with detailed technical specifications.
@@ -373,7 +316,6 @@ const LCDOLEDWhitepaperPage = () => {
               <section id="history" className="bg-white rounded-lg shadow-sm border p-8">
                 <div className="mb-12">
                   <h2 className="text-3xl font-bold text-gray-900 mb-4 flex items-center">
-                    <span className="text-4xl mr-3">📈</span>
                     Technology Development History & Trends
                   </h2>
                   <p className="text-lg text-gray-600 leading-relaxed">
@@ -500,7 +442,6 @@ const LCDOLEDWhitepaperPage = () => {
               <section id="reliability" className="bg-white rounded-lg shadow-sm border p-8">
                 <div className="mb-12">
                   <h2 className="text-3xl font-bold text-gray-900 mb-4 flex items-center">
-                    <span className="text-4xl mr-3">🛡️</span>
                     Reliability Testing & Quality Assurance
                   </h2>
                   <p className="text-lg text-gray-600 leading-relaxed">
@@ -660,7 +601,6 @@ const LCDOLEDWhitepaperPage = () => {
               <section id="parameters" className="bg-white rounded-lg shadow-sm border p-8">
                 <div className="mb-12">
                   <h2 className="text-3xl font-bold text-gray-900 mb-4 flex items-center">
-                    <span className="text-4xl mr-3">📏</span>
                     Display Quality Key Parameters & Evaluation Standards
                   </h2>
                   <p className="text-lg text-gray-600 leading-relaxed">
@@ -683,7 +623,7 @@ const LCDOLEDWhitepaperPage = () => {
                       <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-6 rounded-lg border-l-4 border-blue-500">
                         <div className="flex items-center mb-3">
                           <div className="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center mr-3">
-                            <span className="text-white text-sm">☀</span>
+                            <Sun size={16} className="inline-block shrink-0 text-white" aria-hidden />
                           </div>
                           <h4 className="font-bold text-gray-800">Brightness Parameters</h4>
                         </div>
@@ -693,7 +633,7 @@ const LCDOLEDWhitepaperPage = () => {
                       <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-6 rounded-lg border-l-4 border-purple-500">
                         <div className="flex items-center mb-3">
                           <div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center mr-3">
-                            <span className="text-white text-sm">⚖</span>
+                            <Scale size={16} className="inline-block shrink-0 text-white" aria-hidden />
                           </div>
                           <h4 className="font-bold text-gray-800">Contrast Ratio</h4>
                         </div>
@@ -703,7 +643,7 @@ const LCDOLEDWhitepaperPage = () => {
                       <div className="bg-gradient-to-br from-green-50 to-green-100 p-6 rounded-lg border-l-4 border-green-500">
                         <div className="flex items-center mb-3">
                           <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center mr-3">
-                            <span className="text-white text-sm">🎨</span>
+                            <Palette size={16} className="inline-block shrink-0 text-white" aria-hidden />
                           </div>
                           <h4 className="font-bold text-gray-800">Color Gamut Coverage</h4>
                         </div>
@@ -713,7 +653,7 @@ const LCDOLEDWhitepaperPage = () => {
                       <div className="bg-gradient-to-br from-red-50 to-red-100 p-6 rounded-lg border-l-4 border-red-500">
                         <div className="flex items-center mb-3">
                           <div className="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center mr-3">
-                            <span className="text-white text-sm">⚡</span>
+                            <Zap size={16} className="inline-block shrink-0 text-white" aria-hidden />
                           </div>
                           <h4 className="font-bold text-gray-800">Response Performance</h4>
                         </div>
@@ -729,7 +669,7 @@ const LCDOLEDWhitepaperPage = () => {
                     <div className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white p-6">
                       <h3 className="text-2xl font-bold mb-2 flex items-center">
                         <div className="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center mr-3">
-                          <span className="text-yellow-200">☀</span>
+                          <Sun size={16} className="inline-block shrink-0 text-[#116b44]" aria-hidden />
                         </div>
                         Brightness Measurement Standards & Applications
                       </h3>
@@ -817,7 +757,7 @@ const LCDOLEDWhitepaperPage = () => {
                 </div>
 
                 {/* Call to Action - Quality Testing */}
-                <div className="bg-gradient-to-r from-green-600 to-teal-600 text-white p-8 rounded-lg text-center mt-8">
+                <div className={s.cta}>
                   <h3 className="text-2xl font-bold mb-4">Quality Assurance for Your Projects</h3>
                   <p className="text-lg mb-6 opacity-90">
                     Get access to professionally tested and certified display components with quality guarantees.
@@ -845,7 +785,6 @@ const LCDOLEDWhitepaperPage = () => {
               <section id="testing" className="bg-white rounded-lg shadow-sm border p-8">
                 <div className="mb-12">
                   <h2 className="text-3xl font-bold text-gray-900 mb-4 flex items-center">
-                    <span className="text-4xl mr-3">🧪</span>
                     Display Testing Methods & Equipment
                   </h2>
                   <p className="text-lg text-gray-600 leading-relaxed">
@@ -979,7 +918,6 @@ const LCDOLEDWhitepaperPage = () => {
               <section id="market" className="bg-white rounded-lg shadow-sm border p-8">
                 <div className="mb-12">
                   <h2 className="text-3xl font-bold text-gray-900 mb-4 flex items-center">
-                    <span className="text-4xl mr-3">💼</span>
                     Global Display Market Analysis & Trends
                   </h2>
                   <p className="text-lg text-gray-600 leading-relaxed">
@@ -1098,7 +1036,7 @@ const LCDOLEDWhitepaperPage = () => {
                 </div>
 
                 {/* Call to Action - Market Intelligence */}
-                <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white p-8 rounded-lg text-center mt-8">
+                <div className={s.cta}>
                   <h3 className="text-2xl font-bold mb-4">Stay Ahead of Market Trends</h3>
                   <p className="text-lg mb-6 opacity-90">
                     Access the latest market intelligence and industry insights to make informed sourcing decisions.
@@ -1126,7 +1064,6 @@ const LCDOLEDWhitepaperPage = () => {
               <section id="decision" className="bg-white rounded-lg shadow-sm border p-8">
                 <div className="mb-12">
                   <h2 className="text-3xl font-bold text-gray-900 mb-4 flex items-center">
-                    <span className="text-4xl mr-3">⚙️</span>
                     Technology Selection Decision Framework
                   </h2>
                   <p className="text-lg text-gray-600 leading-relaxed">
@@ -1215,7 +1152,7 @@ const LCDOLEDWhitepaperPage = () => {
               </section>
 
               {/* Final Call to Action */}
-              <section className="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 text-white p-12 rounded-2xl text-center">
+              <section className={s.cta}>
                 <div className="max-w-4xl mx-auto">
                   <h2 className="text-4xl font-bold mb-6">Ready to Source Premium Display Components?</h2>
                   <p className="text-xl mb-8 opacity-90 leading-relaxed">
@@ -1277,12 +1214,12 @@ const LCDOLEDWhitepaperPage = () => {
       {showScrollTop && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-8 right-8 bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition-all duration-300 z-50"
+          aria-label="Back to top" className={s.back}
         >
           <ArrowUp className="w-5 h-5" />
         </button>
       )}
-    </div>
+    </main>
   );
 };
 

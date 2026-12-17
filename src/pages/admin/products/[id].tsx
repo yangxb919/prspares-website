@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
-import { ensureProductImagesSetup } from '@/utils/supabase-storage-setup'
+import { managedProducts } from '@/lib/admin/access'
+import { getAdminActor } from '@/lib/admin/actor'
+import { getBrowserClient } from '@/lib/supabase/client'
+import { uploadProductImages } from '@/lib/admin/upload-product-images'
 import Link from 'next/link'
 import Image from 'next/image'
 import { convertToProduct, convertToProducts, convertToPost, convertToPosts, convertToContactSubmissions, convertToNewsletterSubscriptions, convertToPostSEOInfos, safeString, safeNumber } from '@/utils/type-converters';
@@ -61,12 +63,11 @@ type Product = {
 export default function EditProduct() {
   const [loading, setLoading] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<Awaited<ReturnType<typeof getAdminActor>>>(null)
   const [product, setProduct] = useState<Product | null>(null)
   const [imageUploading, setImageUploading] = useState(false)
   const router = useRouter()
   const { id } = router.query
-  const supabase = createPublicClient()
 
   const [formData, setFormData] = useState<ProductFormData>({
     name: '',
@@ -94,103 +95,57 @@ export default function EditProduct() {
 
   // Check user authentication and load product
   useEffect(() => {
+    if (typeof id !== 'string') return
+    let active = true
+    setInitialLoading(true)
     const checkUserAndLoadProduct = async () => {
-      if (!id) return
-
-      try {
-        // Check authentication
-        const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true'
-        const userRole = localStorage.getItem('userRole')
-        const userEmail = localStorage.getItem('userEmail')
-        const userId = localStorage.getItem('userId')
-        
-        let currentUser = null
-        
-        if (isLoggedIn && (userRole === 'admin' || userRole === 'author')) {
-          currentUser = {
-            email: userEmail,
-            id: userId
-          }
-          setUser(currentUser)
-        } else {
-          const { data } = await supabase.auth.getUser()
-          if (!data.user) {
-            router.push('/auth/signin')
-            return
-          }
-          
-          const { data: profile, error } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', data.user.id)
-            .single()
-          
-          if (error || !profile || (profile.role !== 'admin' && profile.role !== 'author')) {
-            router.push('/')
-            return
-          }
-          
-          currentUser = data.user
-          setUser(currentUser)
-        }
-
-        // Load product data
-        const { data: productData, error: productError } = await supabase
-          .from('products')
-          .select('*')
-          .eq('id', String(id))
-          .single()
-
-        if (productError) {
-          console.error('Error loading product:', productError)
-          alert('Failed to load product')
-          router.push('/admin/products')
-          return
-        }
-
-        // Check if user has permission to edit this product
-        if (userRole === 'author' && productData.author_id !== userId) {
-          alert('You do not have permission to edit this product')
-          router.push('/admin/products')
-          return
-        }
-
-        setProduct(productData as any)
-        
-        // Populate form data
-        
-        setFormData({
-          name: safeString(productData.name),
-          slug: safeString(productData.slug),
-          sku: safeString(productData.sku),
-          type: (productData.type as 'simple' | 'variable' | 'virtual') || 'simple',
-          short_desc: safeString(productData.short_desc),
-          description: safeString(productData.description),
-          regular_price: safeNumber(productData.regular_price).toString(),
-          sale_price: safeNumber(productData.sale_price).toString(),
-          sale_start: safeString(productData.sale_start),
-          sale_end: safeString(productData.sale_end),
-          tax_status: safeString(productData.tax_status, 'taxable'),
-          stock_status: (productData.stock_status as 'instock' | 'outofstock') || 'instock',
-          stock_quantity: safeNumber(productData.stock_quantity).toString(),
-          weight: safeNumber(productData.weight).toString(),
-          dim_length: safeNumber(productData.dim_length).toString(),
-          dim_width: safeNumber(productData.dim_width).toString(),
-          dim_height: safeNumber(productData.dim_height).toString(),
-          images: Array.isArray(productData.images) ? productData.images.map((image: any) => image.url || image) : [],
-          status: (productData.status as 'draft' | 'publish') || 'draft'
-        })
-
-      } catch (error) {
-        console.error('Error:', error)
-        router.push('/auth/signin')
-      } finally {
-        setInitialLoading(false)
+      const actor = await getAdminActor()
+      if (!active) return
+      if (!actor) {
+        void router.replace('/auth/signin')
+        return
       }
+      const fields = actor.role === 'admin'
+        ? 'id,author_id,name,slug,type,short_desc,description,stock_status,stock_quantity,weight,dim_length,dim_width,dim_height,images,status,sku,regular_price,sale_price,sale_start,sale_end,tax_status'
+        : 'id,author_id,name,slug,type,short_desc,description,stock_status,stock_quantity,weight,dim_length,dim_width,dim_height,images,status'
+      let query = getBrowserClient().from(managedProducts(actor.role)).select(fields).eq('id', id)
+      if (actor.role === 'author') query = query.eq('author_id', actor.id)
+      const { data: productData, error: productError } = await query.single()
+      if (!active) return
+      if (productError || !productData) {
+        void router.replace('/admin/products')
+        return
+      }
+      setUser(actor)
+      setProduct(productData as Product)
+
+      // Populate form data
+      setFormData({
+        name: safeString(productData.name),
+        slug: safeString(productData.slug),
+        sku: safeString(productData.sku),
+        type: (productData.type as 'simple' | 'variable' | 'virtual') || 'simple',
+        short_desc: safeString(productData.short_desc),
+        description: safeString(productData.description),
+        regular_price: safeNumber(productData.regular_price).toString(),
+        sale_price: productData.sale_price == null ? '' : safeNumber(productData.sale_price).toString(),
+        sale_start: safeString(productData.sale_start),
+        sale_end: safeString(productData.sale_end),
+        tax_status: safeString(productData.tax_status, 'taxable'),
+        stock_status: (productData.stock_status as 'instock' | 'outofstock') || 'instock',
+        stock_quantity: safeNumber(productData.stock_quantity).toString(),
+        weight: safeNumber(productData.weight).toString(),
+        dim_length: safeNumber(productData.dim_length).toString(),
+        dim_width: safeNumber(productData.dim_width).toString(),
+        dim_height: safeNumber(productData.dim_height).toString(),
+        images: Array.isArray(productData.images) ? productData.images.map((image: any) => image.url || image) : [],
+        status: (productData.status as 'draft' | 'publish') || 'draft'
+      })
+      setInitialLoading(false)
     }
-    
-    checkUserAndLoadProduct()
-  }, [id])
+    void checkUserAndLoadProduct()
+    return () => { active = false }
+  }, [router, id])
 
   // Generate slug from name
   const generateSlug = (name: string) => {
@@ -234,15 +189,17 @@ export default function EditProduct() {
     
     if (!formData.name.trim()) newErrors.name = 'Product name is required'
     if (!formData.slug.trim()) newErrors.slug = 'Product slug is required'
-    if (!formData.regular_price || parseFloat(formData.regular_price) <= 0) {
-      newErrors.regular_price = 'Regular price must be greater than 0'
-    }
-    if (formData.sale_price && parseFloat(formData.sale_price) <= 0) {
-      newErrors.sale_price = 'Sale price must be greater than 0'
-    }
-    if (formData.sale_price && formData.regular_price && 
-        parseFloat(formData.sale_price) >= parseFloat(formData.regular_price)) {
-      newErrors.sale_price = 'Sale price must be less than regular price'
+    if (user?.role === 'admin') {
+      if (!formData.regular_price || parseFloat(formData.regular_price) <= 0) {
+        newErrors.regular_price = 'Regular price must be greater than 0'
+      }
+      if (formData.sale_price && parseFloat(formData.sale_price) <= 0) {
+        newErrors.sale_price = 'Sale price must be greater than 0'
+      }
+      if (formData.sale_price && formData.regular_price &&
+          parseFloat(formData.sale_price) >= parseFloat(formData.regular_price)) {
+        newErrors.sale_price = 'Sale price must be less than regular price'
+      }
     }
     
     setErrors(newErrors)
@@ -251,66 +208,20 @@ export default function EditProduct() {
 
   // Handle image upload
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files || files.length === 0) return
+    const input = e.currentTarget
+    if (!input.files?.length || imageUploading) return
 
     setImageUploading(true)
-    
     try {
-      // 验证文件类型
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
-      const invalidFiles = Array.from(files).filter(file => !allowedTypes.includes(file.type))
-      
-      if (invalidFiles.length > 0) {
-        throw new Error(`不支持的文件格式: ${invalidFiles.map(f => f.name).join(', ')}`)
-      }
-
-      // 验证文件大小 (10MB)
-      const maxSize = 10 * 1024 * 1024
-      const oversizeFiles = Array.from(files).filter(file => file.size > maxSize)
-      
-      if (oversizeFiles.length > 0) {
-        throw new Error(`文件过大 (最大10MB): ${oversizeFiles.map(f => f.name).join(', ')}`)
-      }
-
-      const uploadedUrls: string[] = []
-      
-      for (const file of Array.from(files)) {
-        const fileExt = file.name.split('.').pop()
-        const fileName = `${Date.now()}_${Math.random().toString(36).substr(2, 9)}.${fileExt}`
-        const filePath = `products/${fileName}`
-
-        const { data, error } = await supabase.storage
-          .from('product-images')
-          .upload(filePath, file, {
-            cacheControl: '3600',
-            upsert: false
-          })
-
-        if (error) {
-          console.error('Upload error:', error)
-          throw new Error(`上传失败: ${error.message}`)
-        }
-
-        // Get public URL
-        const { data: publicUrlData } = supabase.storage
-          .from('product-images')
-          .getPublicUrl(filePath)
-
-        uploadedUrls.push(publicUrlData.publicUrl)
-      }
-
+      const uploadedUrls = await uploadProductImages(Array.from(input.files), user)
       setFormData(prev => ({
         ...prev,
         images: [...prev.images, ...uploadedUrls]
       }))
-      
-      // Reset input
-      e.target.value = ''
-    } catch (error: any) {
-      console.error('Image upload error:', error)
-      alert(error.message || '图片上传失败')
+    } catch (error) {
+      alert(error instanceof Error ? error.message : '图片上传失败')
     } finally {
+      input.value = ''
       setImageUploading(false)
     }
   }
@@ -328,23 +239,29 @@ export default function EditProduct() {
     e.preventDefault()
     
     if (!validateForm()) return
-    if (!product?.id) return
+    if (!product || String(product.id) !== id) return
     
     setLoading(true)
     
     try {
+      const actor = await getAdminActor()
+      if (!actor || actor.id !== user?.id || actor.role !== user.role) {
+        throw new Error('Your permissions have changed. Please sign in again.')
+      }
       const productData = {
         name: formData.name.trim(),
         slug: formData.slug.trim(),
-        sku: formData.sku.trim() || null,
         type: formData.type,
         short_desc: formData.short_desc.trim(),
         description: formData.description.trim(),
-        regular_price: parseFloat(formData.regular_price),
-        sale_price: formData.sale_price ? parseFloat(formData.sale_price) : null,
-        sale_start: formData.sale_start || null,
-        sale_end: formData.sale_end || null,
-        tax_status: formData.tax_status,
+        ...(actor.role === 'admin' ? {
+          sku: formData.sku.trim() || null,
+          regular_price: parseFloat(formData.regular_price),
+          sale_price: formData.sale_price ? parseFloat(formData.sale_price) : null,
+          sale_start: formData.sale_start || null,
+          sale_end: formData.sale_end || null,
+          tax_status: formData.tax_status,
+        } : {}),
         stock_status: formData.stock_status,
         stock_quantity: formData.stock_quantity ? parseInt(formData.stock_quantity) : null,
         weight: formData.weight ? parseFloat(formData.weight) : null,
@@ -356,23 +273,20 @@ export default function EditProduct() {
         updated_at: new Date().toISOString()
       }
       
-      const { error } = await supabase
-        .from('products')
-        .update(productData)
-        .eq('id', product.id)
-      
-      if (error) throw error
+      let query = getBrowserClient().from(managedProducts(actor.role)).update(productData).eq('id', product.id)
+      if (actor.role === 'author') query = query.eq('author_id', actor.id)
+      const { data: saved, error } = await query.select('id').single()
+      if (error || !saved) throw new Error('Update could not be confirmed. Please check the product list.')
       
       router.push('/admin/products')
     } catch (error: any) {
-      console.error('Error updating product:', error)
       alert(`Failed to update product: ${error.message}`)
     } finally {
       setLoading(false)
     }
   }
 
-  if (initialLoading) {
+  if (initialLoading || (product && String(product.id) !== id)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
         <div className="text-center max-w-md">
@@ -454,7 +368,7 @@ export default function EditProduct() {
               </div>
               <button 
                 onClick={async () => {
-                  await supabase.auth.signOut()
+                  await getBrowserClient().auth.signOut()
                   router.push('/auth/signin')
                 }}
                 className="bg-white/50 hover:bg-white/70 text-gray-900 px-4 py-2 rounded-lg font-medium transition-all duration-200 border border-white/30 hover:scale-105"
@@ -541,7 +455,7 @@ export default function EditProduct() {
                     {errors.slug && <p className="mt-1 text-sm text-red-600">{errors.slug}</p>}
                   </div>
                   
-                  <div>
+                  {user.role === 'admin' && <div>
                     <label className="block text-sm font-medium text-gray-900 mb-2">
                       SKU
                     </label>
@@ -553,7 +467,7 @@ export default function EditProduct() {
                       className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
                       placeholder="Product SKU"
                     />
-                  </div>
+                  </div>}
                   
                   <div>
                     <label className="block text-sm font-medium text-gray-900 mb-2">
@@ -617,7 +531,7 @@ export default function EditProduct() {
               </div>
 
               {/* Pricing */}
-              <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">
+              {user.role === 'admin' && <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">
                 <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
                   <svg className="w-6 h-6 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
@@ -705,7 +619,7 @@ export default function EditProduct() {
                     </select>
                   </div>
                 </div>
-              </div>
+              </div>}
 
               {/* Inventory */}
               <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
+import { getAdminActor } from '@/lib/admin/actor'
+import { getBrowserClient } from '@/lib/supabase/client'
 import AdminLayout from '@/components/AdminLayout'
 import { compressImage, COMPRESSION_PRESETS, supportsWebP } from '@/utils/imageCompression'
 import { readErrorMessage, readJsonResponse } from '@/utils/fetchResponse'
@@ -12,7 +13,7 @@ interface UploadedImage {
 }
 
 export default function ImageUploadPage() {
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<Awaited<ReturnType<typeof getAdminActor>>>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadedImages, setUploadedImages] = useState<UploadedImage[]>([])
   const [uploadProgress, setUploadProgress] = useState(0)
@@ -21,23 +22,19 @@ export default function ImageUploadPage() {
 
   useEffect(() => {
     const checkUser = async () => {
-      try {
-        const supabase = createPublicClient()
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-          router.push('/auth/signin')
-          return
-        }
-        setUser(user)
-      } catch (error) {
-        console.error('Authentication check failed:', error)
-        setError('认证检查失败，请重新登录')
-        router.push('/auth/signin')
+      const actor = await getAdminActor()
+      if (!actor) {
+        void router.replace('/auth/signin')
+        return
       }
+      if (actor.role !== 'admin') {
+        void router.replace('/admin/products')
+        return
+      }
+      setUser(actor)
     }
-
-    checkUser()
-  }, [])
+    void checkUser()
+  }, [router])
 
   // 批量上传图片到Supabase Storage
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -49,8 +46,12 @@ export default function ImageUploadPage() {
     setError(null)
 
     try {
-      const supabase = createPublicClient()
-      const { data: { session } } = await supabase.auth.getSession()
+      const actor = await getAdminActor()
+      if (actor?.role !== 'admin' || actor.id !== user?.id) {
+        void router.replace('/admin/products')
+        return
+      }
+      const { data: { session } } = await getBrowserClient().auth.getSession()
       const headers: HeadersInit = {}
       if (session?.access_token) {
         headers['Authorization'] = `Bearer ${session.access_token}`
@@ -69,9 +70,7 @@ export default function ImageUploadPage() {
               : { ...COMPRESSION_PRESETS.high, maxWidth: 1400, maxHeight: 1400, maxSizeKB: 700 }
             const compressed = await compressImage(file, preset)
             uploadFile = compressed.file
-          } catch (compressionError) {
-            console.warn('Image compression failed, uploading original file:', compressionError)
-          }
+          } catch { /* Fall back to the original file. */ }
         }
         if (uploadFile.size > 900 * 1024) {
           setError('图片压缩后仍超过 1MB（可能会触发 413）。请换更小的图片或提高服务器上传限制。')
@@ -81,14 +80,14 @@ export default function ImageUploadPage() {
         // 验证文件类型
         const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
         if (!allowedTypes.includes(file.type)) {
-          console.warn(`跳过不支持的文件格式: ${file.name}`)
+          setError('已跳过不支持的文件格式')
           continue
         }
 
         // 验证文件大小 (10MB)
         const maxSize = 10 * 1024 * 1024
         if (file.size > maxSize) {
-          console.warn(`跳过过大的文件: ${file.name}`)
+          setError('已跳过超过 10MB 的文件')
           continue
         }
 
@@ -106,12 +105,15 @@ export default function ImageUploadPage() {
 
         if (!response.ok) {
           const message = await readErrorMessage(response)
-          console.error('Upload error:', message)
           setError(`上传失败: ${message}`)
           continue
         }
 
         const data = await readJsonResponse<{ url: string; fileName: string }>(response)
+        if (!data?.url || !data.fileName) {
+          setError('未能确认图片上传成功')
+          continue
+        }
 
         uploadedUrls.push({
           fileName: data.fileName,
@@ -129,7 +131,6 @@ export default function ImageUploadPage() {
       }
 
     } catch (error: any) {
-      console.error('批量上传失败:', error)
       setError(`批量上传失败: ${error.message}`)
     } finally {
       setUploading(false)

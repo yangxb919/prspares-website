@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
-import { ensureProductImagesSetup } from '@/utils/supabase-storage-setup'
-import { compressImages, COMPRESSION_PRESETS } from '@/utils/imageCompression'
+import { managedProducts } from '@/lib/admin/access'
+import { getAdminActor } from '@/lib/admin/actor'
+import { getBrowserClient } from '@/lib/supabase/client'
+import { uploadProductImages } from '@/lib/admin/upload-product-images'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -31,10 +32,9 @@ type ProductFormData = {
 
 export default function AddProduct() {
   const [loading, setLoading] = useState(false)
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<Awaited<ReturnType<typeof getAdminActor>>>(null)
   const [imageUploading, setImageUploading] = useState(false)
   const router = useRouter()
-  const supabase = createPublicClient()
 
   const [formData, setFormData] = useState<ProductFormData>({
     name: '',
@@ -63,46 +63,15 @@ export default function AddProduct() {
   // Check user authentication
   useEffect(() => {
     const checkUser = async () => {
-      try {
-        const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true'
-        const userRole = localStorage.getItem('userRole')
-        const userEmail = localStorage.getItem('userEmail')
-        const userId = localStorage.getItem('userId')
-        
-        if (isLoggedIn && (userRole === 'admin' || userRole === 'author')) {
-          setUser({
-            email: userEmail,
-            id: userId
-          })
-          return
-        }
-        
-        const { data } = await supabase.auth.getUser()
-        if (!data.user) {
-          router.push('/auth/signin')
-          return
-        }
-        
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', data.user.id)
-          .single()
-        
-        if (error || !profile || (profile.role !== 'admin' && profile.role !== 'author')) {
-          router.push('/')
-          return
-        }
-        
-        setUser(data.user)
-      } catch (error) {
-        console.error('Authentication check failed:', error)
-        router.push('/auth/signin')
+      const actor = await getAdminActor()
+      if (!actor) {
+        void router.replace('/auth/signin')
+        return
       }
+      setUser(actor)
     }
-    
-    checkUser()
-  }, [])
+    void checkUser()
+  }, [router])
 
   // Generate slug from name
   const generateSlug = (name: string) => {
@@ -146,15 +115,17 @@ export default function AddProduct() {
     
     if (!formData.name.trim()) newErrors.name = 'Product name is required'
     if (!formData.slug.trim()) newErrors.slug = 'Product slug is required'
-    if (!formData.regular_price || parseFloat(formData.regular_price) <= 0) {
-      newErrors.regular_price = 'Regular price must be greater than 0'
-    }
-    if (formData.sale_price && parseFloat(formData.sale_price) <= 0) {
-      newErrors.sale_price = 'Sale price must be greater than 0'
-    }
-    if (formData.sale_price && formData.regular_price && 
-        parseFloat(formData.sale_price) >= parseFloat(formData.regular_price)) {
-      newErrors.sale_price = 'Sale price must be less than regular price'
+    if (user?.role === 'admin') {
+      if (!formData.regular_price || parseFloat(formData.regular_price) <= 0) {
+        newErrors.regular_price = 'Regular price must be greater than 0'
+      }
+      if (formData.sale_price && parseFloat(formData.sale_price) <= 0) {
+        newErrors.sale_price = 'Sale price must be greater than 0'
+      }
+      if (formData.sale_price && formData.regular_price &&
+          parseFloat(formData.sale_price) >= parseFloat(formData.regular_price)) {
+        newErrors.sale_price = 'Sale price must be less than regular price'
+      }
     }
     
     setErrors(newErrors)
@@ -163,82 +134,20 @@ export default function AddProduct() {
 
   // Handle image upload
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files || files.length === 0) return
+    const input = e.currentTarget
+    if (!input.files?.length || imageUploading) return
 
     setImageUploading(true)
-
     try {
-      // 验证文件类型
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
-      const invalidFiles = Array.from(files).filter(file => !allowedTypes.includes(file.type))
-
-      if (invalidFiles.length > 0) {
-        throw new Error(`不支持的文件格式: ${invalidFiles.map(f => f.name).join(', ')}`)
-      }
-
-      // 验证文件大小 (10MB)
-      const maxSize = 10 * 1024 * 1024
-      const oversizeFiles = Array.from(files).filter(file => file.size > maxSize)
-
-      if (oversizeFiles.length > 0) {
-        throw new Error(`文件过大 (最大10MB): ${oversizeFiles.map(f => f.name).join(', ')}`)
-      }
-
-      // 压缩图片
-      console.log('开始压缩图片...')
-      const compressionResults = await compressImages(
-        Array.from(files),
-        COMPRESSION_PRESETS.high,
-        (progress, current, total) => {
-          console.log(`压缩进度: ${progress.toFixed(1)}% (${current}/${total})`)
-        }
-      )
-
-      const uploadedUrls: string[] = []
-
-      for (const result of compressionResults) {
-        const fileExt = result.format
-        const fileName = `${Date.now()}_${Math.random().toString(36).substr(2, 9)}.${fileExt}`
-        const filePath = `products/${fileName}`
-
-        const { data, error } = await supabase.storage
-          .from('product-images')
-          .upload(filePath, result.file, {
-            cacheControl: '3600',
-            upsert: false
-          })
-
-        if (error) {
-          console.error('Upload error:', error)
-          throw new Error(`上传失败: ${error.message}`)
-        }
-
-        // Get public URL
-        const { data: publicUrlData } = supabase.storage
-          .from('product-images')
-          .getPublicUrl(filePath)
-
-        uploadedUrls.push(publicUrlData.publicUrl)
-
-        // 显示压缩统计
-        console.log(`图片压缩完成: ${result.file.name}`)
-        console.log(`原始大小: ${(result.originalSize / 1024).toFixed(1)} KB`)
-        console.log(`压缩后大小: ${(result.compressedSize / 1024).toFixed(1)} KB`)
-        console.log(`压缩率: ${result.compressionRatio.toFixed(1)}%`)
-      }
-
+      const uploadedUrls = await uploadProductImages(Array.from(input.files), user)
       setFormData(prev => ({
         ...prev,
         images: [...prev.images, ...uploadedUrls]
       }))
-      
-      // Reset input
-      e.target.value = ''
-    } catch (error: any) {
-      console.error('Image upload error:', error)
-      alert(error.message || '图片上传失败')
+    } catch (error) {
+      alert(error instanceof Error ? error.message : '图片上传失败')
     } finally {
+      input.value = ''
       setImageUploading(false)
     }
   }
@@ -261,19 +170,27 @@ export default function AddProduct() {
     setLoading(true)
     
     try {
+      const actor = await getAdminActor()
+      if (!actor || actor.id !== user?.id || actor.role !== user.role) {
+        throw new Error('Your permissions have changed. Please sign in again.')
+      }
       const productData = {
-        author_id: user.id,
+        author_id: actor.id,
         name: formData.name.trim(),
         slug: formData.slug.trim(),
-        sku: formData.sku.trim() || null,
         type: formData.type,
         short_desc: formData.short_desc.trim(),
         description: formData.description.trim(),
-        regular_price: parseFloat(formData.regular_price),
-        sale_price: formData.sale_price ? parseFloat(formData.sale_price) : null,
-        sale_start: formData.sale_start || null,
-        sale_end: formData.sale_end || null,
-        tax_status: formData.tax_status,
+        ...(actor.role === 'admin' ? {
+          sku: formData.sku.trim() || null,
+          regular_price: parseFloat(formData.regular_price),
+          sale_price: formData.sale_price ? parseFloat(formData.sale_price) : null,
+          sale_start: formData.sale_start || null,
+          sale_end: formData.sale_end || null,
+          tax_status: formData.tax_status,
+          attributes: [],
+          meta: {},
+        } : {}),
         stock_status: formData.stock_status,
         stock_quantity: formData.stock_quantity ? parseInt(formData.stock_quantity) : null,
         weight: formData.weight ? parseFloat(formData.weight) : null,
@@ -282,21 +199,18 @@ export default function AddProduct() {
         dim_height: formData.dim_height ? parseFloat(formData.dim_height) : null,
         images: formData.images,
         status: formData.status,
-        attributes: [],
-        meta: {}
       }
       
-      const { data, error } = await supabase
-        .from('products')
+      const { data, error } = await getBrowserClient()
+        .from(managedProducts(actor.role))
         .insert([productData])
-        .select()
+        .select('id')
         .single()
-      
-      if (error) throw error
+
+      if (error || !data) throw new Error('Creation could not be confirmed. Please check the product list.')
       
       router.push('/admin/products')
     } catch (error: any) {
-      console.error('Error creating product:', error)
       alert(`Failed to create product: ${error.message}`)
     } finally {
       setLoading(false)
@@ -361,7 +275,7 @@ export default function AddProduct() {
               </div>
               <button 
                 onClick={async () => {
-                  await supabase.auth.signOut()
+                  await getBrowserClient().auth.signOut()
                   router.push('/auth/signin')
                 }}
                 className="bg-white/50 hover:bg-white/70 text-gray-900 px-4 py-2 rounded-lg font-medium transition-all duration-200 border border-white/30 hover:scale-105"
@@ -448,7 +362,7 @@ export default function AddProduct() {
                     {errors.slug && <p className="mt-1 text-sm text-red-600">{errors.slug}</p>}
                   </div>
                   
-                  <div>
+                  {user.role === 'admin' && <div>
                     <label className="block text-sm font-medium text-gray-900 mb-2">
                       SKU
                     </label>
@@ -460,7 +374,7 @@ export default function AddProduct() {
                       className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
                       placeholder="Product SKU"
                     />
-                  </div>
+                  </div>}
                   
                   <div>
                     <label className="block text-sm font-medium text-gray-900 mb-2">
@@ -524,7 +438,7 @@ export default function AddProduct() {
               </div>
 
               {/* Pricing */}
-              <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">
+              {user.role === 'admin' && <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">
                 <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
                   <svg className="w-6 h-6 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
@@ -612,7 +526,7 @@ export default function AddProduct() {
                     </select>
                   </div>
                 </div>
-              </div>
+              </div>}
 
               {/* Inventory */}
               <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">

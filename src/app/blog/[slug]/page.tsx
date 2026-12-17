@@ -1,7 +1,7 @@
 import { createPublicClient } from '@/utils/supabase-public';
 import { BLOG_LIST_REDIRECT_SOURCE_SLUGS } from '@/lib/blog-301-candidates';
 import { notFound } from 'next/navigation';
-import Image from 'next/image';
+import { ArrowRight, ArrowUpRight, ChevronDown, List } from 'lucide-react';
 import Link from 'next/link';
 import { Metadata } from 'next';
 import { Post, Profile } from '@/types/blog';
@@ -17,6 +17,8 @@ import { extractFAQs, buildFaqSchema } from '@/lib/extract-faqs';
 import { extractHowToSteps, buildHowToSchema } from '@/lib/extract-howto';
 import { pickRelatedByTitle } from '@/lib/related-posts';
 import { pickPostDescription } from '@/lib/post-description';
+import { guideCover } from '../guide-cover';
+import s from '../blog.module.css';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -313,25 +315,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
     const wordCount = typedPost.content ? typedPost.content.split(/\s+/).length : 0;
     const readTimeMin = Math.max(1, Math.ceil(wordCount / 200));
     const publishDate = typedPost.published_at ? new Date(typedPost.published_at).toLocaleDateString('en-US') : '';
-    // 为不同类型的文章提供更相关的默认图片
-    const getDefaultCoverImage = (post: Post) => {
-      const title = post.title.toLowerCase();
-      const content = post.content?.toLowerCase() || '';
-
-      if (title.includes('screen') || title.includes('display') || title.includes('lcd') || title.includes('oled')) {
-        return '/prspares-mobile-phone-lcd-oled-display-screens-replacement-parts.jpg';
-      } else if (title.includes('battery') || content.includes('battery')) {
-        return '/prspares-smartphone-battery-high-capacity-lithium-original-replacement.jpg';
-      } else if (title.includes('repair') || title.includes('tool') || content.includes('repair')) {
-        return '/prspares-professional-phone-repair-tools-screwdriver-heat-gun-equipment.jpg';
-      } else if (title.includes('parts') || title.includes('component') || content.includes('parts')) {
-        return '/prspares-mobile-phone-parts-camera-speakers-charging-ports-components.jpg';
-      } else {
-        return '/prspares-mobile-repair-parts-hero-banner-professional-oem-quality.jpg';
-      }
-    };
-
-    const coverImageRaw = typedPost.meta?.cover_image || getDefaultCoverImage(typedPost);
+    const coverImageRaw = typedPost.meta?.cover_image || guideCover(typedPost.title, typedPost.meta?.category);
     const base = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
     const origin = (() => { try { return base ? new URL(base).origin : ''; } catch { return ''; } })();
     const supabaseHost = (() => { try { return base ? new URL(base).hostname : ''; } catch { return ''; } })();
@@ -399,7 +383,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
     const articleUrl = `${SITE_URL}/blog/${typedPost.slug}`;
     const articleImage =
       normalizeMetaImage(typedPost.meta?.cover_image) ||
-      `${SITE_URL}${getDefaultCoverImage(typedPost)}`;
+      `${SITE_URL}${guideCover(typedPost.title, typedPost.meta?.category)}`;
     const defaultArticleLd: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'Article',
@@ -509,170 +493,104 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
         )}
 
 
-        <main className="min-h-screen bg-gray-50">
-        {/* Hero Section */}
-        <div className="relative h-[55vh] min-h-[450px] overflow-hidden shadow-lg">
-          <div className="absolute inset-0">
-            <SafeImage
-              src={coverImage}
-              alt={typedPost.title}
-              fill
-              style={{objectFit: 'cover'}}
-              priority
-              sizes="100vw"
-              className=""
-            />
-          </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/50 to-transparent"></div>
-          
-          <div className="relative z-10 h-full flex flex-col justify-end pb-12 md:pb-16">
-            <div className="max-w-[850px] mx-auto px-4 w-full">
-              <nav className="mb-4 md:mb-6">
-                <div className="flex items-center text-sm text-white/80 space-x-2">
-                  <Link href="/" className="hover:text-white transition-colors duration-200">Home</Link>
-                  <span>/</span>
-                  <Link href="/blog" className="hover:text-white transition-colors duration-200">Guides</Link>
-                  <span>/</span>
-                  <span className="text-white font-medium truncate max-w-xs md:max-w-sm">{typedPost.title}</span>
-                </div>
-              </nav>
-              <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-white mb-5 leading-tight shadow-text">
-                {typedPost.title}
-              </h1>
-              <div className="flex items-center text-white/90">
-                {authorAvatar && (
-                  <Image 
-                    src={authorAvatar} 
-                    alt={authorName} 
-                    width={52} 
-                    height={52} 
-                    className="rounded-full border-2 border-white/30 shadow-md mr-4"
-                  />
-                )}
-                {!authorAvatar && (
-                    <div className="w-12 h-12 bg-gray-700 rounded-full flex items-center justify-center text-white text-xl font-semibold mr-4 border-2 border-white/30 shadow-md">
-                        {authorName.charAt(0)}
+        <main className={s.blog}>
+          <section className={s.articleHead} aria-labelledby="guide-heading">
+            <div className={s.wrap}>
+              <div>
+                <nav className={s.breadcrumb} aria-label="Breadcrumb">
+                  <Link href="/">Home</Link><Link href="/blog">Guides</Link>
+                  <span aria-current="page">{typedPost.title}</span>
+                </nav>
+                <h1 id="guide-heading">{typedPost.title}</h1>
+                <div className={s.author}>
+                  <div className={s.avatar} aria-hidden>
+                    {authorName.charAt(0)}
+                    {authorAvatar && <SafeImage src={authorAvatar} alt="" width={44} height={44} />}
+                  </div>
+                  <div>
+                    <strong>{authorName}</strong>
+                    <div className={s.byline}>
+                      {publishDate && <span>{publishDate}</span>}
+                      <span>{readTimeMin} min read</span>
                     </div>
-                )}
-                <div>
-                  <p className="font-semibold text-lg text-white">{authorName}</p>
-                  <div className="flex items-center text-sm text-white/80 space-x-2">
-                    <span>{publishDate}</span>
-                    <span className="opacity-50">•</span>
-                    <span>{readTimeMin} min read</span>
                   </div>
                 </div>
               </div>
+              <div className={s.cover}>
+                <SafeImage src={coverImage} alt={typedPost.title} fill priority
+                  sizes="(max-width: 690px) 89vw, (max-width: 1600px) 36vw, 570px" />
+              </div>
             </div>
-          </div>
-        </div>
-        
-        {/* Content Section */}
-        <div className="py-12 md:py-16 bg-gray-50">
-          <div className="max-w-[1200px] mx-auto px-4">
-            <div className="flex flex-col lg:flex-row gap-10 lg:gap-12">
-              {/* Main Content */}
-              <div className="lg:w-[calc(66.666%-1.25rem)] xl:w-[calc(66.666%-1.5rem)]">
-                <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                  <article className="p-6 md:p-8 lg:p-12">
-                    {/* 优化的文章内容样式 - 专注于阅读舒适性 */}
-                    <div className="prose prose-lg max-w-none 
-                      prose-headings:font-bold prose-headings:text-gray-900 prose-headings:tracking-tight prose-headings:scroll-mt-20
-                      prose-h1:text-4xl prose-h1:mb-8 prose-h1:mt-0 prose-h1:leading-snug
-                      prose-h2:text-3xl prose-h2:mb-8 prose-h2:mt-16 prose-h2:border-b prose-h2:border-gray-200 prose-h2:pb-4 prose-h2:leading-snug
-                      prose-h3:text-2xl prose-h3:mb-6 prose-h3:mt-12 prose-h3:leading-snug
-                      prose-h4:text-xl prose-h4:mb-4 prose-h4:mt-8 prose-h4:leading-snug
-                      prose-h5:text-lg prose-h5:mb-3 prose-h5:mt-6
-                      prose-h6:text-base prose-h6:mb-2 prose-h6:mt-4
-                      prose-p:text-gray-700 prose-p:leading-8 prose-p:mb-8 prose-p:text-[17px] prose-p:font-normal
-                      prose-a:text-[#00B140] prose-a:font-medium hover:prose-a:text-[#008631] prose-a:no-underline hover:prose-a:underline prose-a:decoration-2 prose-a:underline-offset-2
-                      prose-strong:font-semibold prose-strong:text-gray-900
-                      prose-em:italic prose-em:text-gray-700
-                      prose-ul:my-8 prose-ul:space-y-3 prose-ul:pl-6
-                      prose-ol:my-8 prose-ol:space-y-3 prose-ol:pl-6
-                      prose-li:text-gray-700 prose-li:leading-8 prose-li:text-[17px] prose-li:my-2 prose-li:marker:text-[#00B140]
-                      prose-blockquote:border-l-4 prose-blockquote:border-[#00B140] prose-blockquote:bg-gradient-to-r prose-blockquote:from-green-50 prose-blockquote:to-transparent prose-blockquote:py-6 prose-blockquote:px-8 prose-blockquote:my-10 prose-blockquote:italic prose-blockquote:text-gray-700 prose-blockquote:rounded-r-lg prose-blockquote:shadow-sm
-                      prose-img:rounded-xl prose-img:shadow-lg prose-img:my-10 prose-img:border prose-img:border-gray-200
-                      prose-code:bg-gray-100 prose-code:px-2 prose-code:py-1 prose-code:rounded-md prose-code:text-[15px] prose-code:font-mono prose-code:text-gray-800 prose-code:before:content-none prose-code:after:content-none
-                      prose-pre:bg-gray-900 prose-pre:rounded-xl prose-pre:p-6 prose-pre:my-10 prose-pre:overflow-x-auto prose-pre:border prose-pre:border-gray-800 prose-pre:shadow-lg
-                      prose-table:my-10 prose-table:border prose-table:border-gray-200 prose-table:rounded-lg prose-table:overflow-hidden prose-table:shadow-sm
-                      prose-thead:bg-gray-50
-                      prose-th:p-4 prose-th:text-left prose-th:font-semibold prose-th:text-gray-900 prose-th:border-b prose-th:border-gray-200
-                      prose-td:p-4 prose-td:border-b prose-td:border-gray-100 prose-td:text-gray-700
-                      prose-hr:my-12 prose-hr:border-gray-200
-                      first-letter:text-7xl first-letter:font-bold first-letter:text-[#00B140] first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:leading-none
-                    ">
-                      <MarkdownRenderer
-                        content={typedPost.content || 'Content not available.'}
-                        articleTitle={typedPost.title}
-                        demoteH1ToH2
-                        inlineCta={<BlogInlineCTA ctx={ctaCtx} />}
-                      />
-                    </div>
-                  </article>
-                  
-                  {/* Tags Section */}
-                  {typedPost.meta?.tags && Array.isArray(typedPost.meta.tags) && typedPost.meta.tags.length > 0 && (
-                    <div className="px-6 md:px-8 lg:px-12 pb-8 border-t border-gray-100">
-                      <div className="pt-8">
-                        <h3 className="text-xl font-bold mb-4 text-gray-800">Related Tags</h3>
-                        <div className="flex flex-wrap gap-3">
-                          {typedPost.meta.tags.map((tag: string) => (
-                            <Link key={tag} href={`/blog?tag=${encodeURIComponent(tag.toLowerCase())}`} className="px-4 py-2 bg-green-50 text-green-700 rounded-full text-sm font-medium hover:bg-green-100 hover:text-green-800 transition-colors duration-200 shadow-sm">
-                              #{tag}
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
+          </section>
+
+          <div className={`${s.wrap} ${s.reading}`}>
+            <article>
+              <MarkdownRenderer
+                className={s.prose}
+                content={typedPost.content || 'Content not available.'}
+                articleTitle={typedPost.title}
+                demoteH1ToH2
+                inlineCta={<BlogInlineCTA ctx={ctaCtx} />}
+              />
+              {Array.isArray(typedPost.meta?.tags) && typedPost.meta.tags.length > 0 && (
+                <div className={s.tags}>
+                  <h2>Related tags</h2>
+                  {typedPost.meta.tags.map((tag: string) => (
+                    <Link key={tag} href={`/blog?tag=${encodeURIComponent(tag.toLowerCase())}`}>#{tag}</Link>
+                  ))}
+                </div>
+              )}
+            </article>
+
+            <aside className={s.rail}>
+              <div className={s.contents}>
+                <details className={s.toggle}>
+                  <summary aria-controls="guide-contents">
+                    <List aria-hidden /> Table of contents <ChevronDown aria-hidden />
+                  </summary>
+                </details>
+                <div id="guide-contents" className={s.toc}>
+                  <TableOfContents content={typedPost.content?.match(/^#{1,6}\s+.+$/gm)?.join('\n') || ''} />
                 </div>
               </div>
-              
-              {/* Sidebar - Sticky CTA（腿1 桌面常驻 CTA）置于目录上方 + Table of Contents */}
-              <aside className="lg:w-[calc(33.333%-1.25rem)] xl:w-[calc(33.333%-1.5rem)]">
-                <div className="lg:sticky lg:top-24 space-y-4">
-                  <BlogSidebarCTA ctx={ctaCtx} />
-                  <TableOfContents content={typedPost.content || ''} />
-                </div>
-              </aside>
-            </div>
+              <div className={s.sidebarQuote}>
+                <BlogSidebarCTA ctx={{
+                  ...ctaCtx,
+                  headline: 'What to send for a quote',
+                  sub: 'List the models, parts, grades, quantities and delivery country.',
+                }} />
+              </div>
+            </aside>
           </div>
-        </div>
-        
-        {/* Related Posts Section */}
-        <div className="bg-gray-50 py-16">
-          <div className="max-w-[1200px] mx-auto px-4">
-            <RelatedPosts posts={relatedPosts || []} />
-          </div>
-        </div>
-        
-        {/* Call to Action（腿1：上下文文案 + 预填深链 + 埋点） */}
-        <div className="bg-gradient-to-br from-[#1e3a5f] to-[#0f2440] py-16 md:py-20">
-          <div className="max-w-[1200px] mx-auto px-4 text-center">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-5">{ctaCtx.headline}</h2>
-            <p className="text-blue-200 mb-8 max-w-xl mx-auto text-lg">
-              {ctaCtx.sub} 12-month warranty.
-            </p>
-            <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
-              <TrackedLink
-                href={wholesaleInquiryHref(ctaCtx.product)}
-                event="quote_cta_click"
-                params={{ event_label: 'Blog Bottom CTA', product: ctaCtx.product || '(generic)' }}
-                className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 px-8 rounded-lg transition-colors duration-200 shadow-lg text-lg"
-              >
-                Get Wholesale Quote
-              </TrackedLink>
-              <Link href="/products" className="border-2 border-white/30 hover:bg-white/10 text-white font-semibold py-3.5 px-8 rounded-lg transition-colors duration-200 text-lg">
-                Browse All Parts
-              </Link>
-            </div>
-          </div>
-        </div>
 
-        {/* 移动端 sticky 底部 CTA 条（腿1：覆盖 ~78% 移动流量） */}
-        <BlogStickyCTA ctx={ctaCtx} />
-      </main>
+          {relatedPosts.length > 0 && (
+            <div className={`${s.wrap} ${s.related}`}>
+              <RelatedPosts posts={relatedPosts} />
+            </div>
+          )}
+
+          <section className={s.quote} aria-labelledby="quote-heading">
+            <div className={s.wrap}>
+              <div>
+                <h2 id="quote-heading">{ctaCtx.headline}</h2>
+                <p>{ctaCtx.sub}</p>
+              </div>
+              <div className={s.actions}>
+                <TrackedLink
+                  href={wholesaleInquiryHref(ctaCtx.product)}
+                  event="quote_cta_click"
+                  params={{ event_label: 'Blog Bottom CTA', product: ctaCtx.product || '(generic)' }}
+                  className={s.primary}
+                >
+                  Request a quote <ArrowRight aria-hidden />
+                </TrackedLink>
+                <Link href="/products" className={s.plain}>Browse products <ArrowUpRight aria-hidden /></Link>
+              </div>
+            </div>
+          </section>
+
+          <div className={s.mobileQuote}><BlogStickyCTA ctx={ctaCtx} /></div>
+        </main>
       </>
     );
   } catch (error) {

@@ -1,19 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import JsonLd from '@/components/JsonLd';
-
-// Official brand-fact FAQ. Built after the 2026-08-23 prompt-panel baseline showed
-// a 96% citation rate but only ~52% transcription accuracy across ChatGPT / Gemini /
-// Grok / Perplexity / Claude: AI engines were filling gaps with the old prspares.xyz
-// mirror, a retired 27,783 catalog figure and stale per-category MOQ numbers.
-// Every answer below states one canonical fact with an as-of date so there is no gap
-// left for an engine to fill. Visible copy and FAQPage schema render from the same
-// array, so the markup can never drift from the on-page answers.
+import FaqBrowser, { type Topic } from './FaqBrowser';
+import s from './faq.module.css';
 
 const SITE = 'https://www.phonerepairspares.com';
 const metaTitle = 'PRSPARES Official FAQ — Catalog, MOQ, Warranty, Payment & Shipping';
 const metaDescription =
-  'Official answers on PRSPARES: 23,374 repair-part SKUs, four iPhone screen grades, 10-piece mixed screen MOQ, 12-month warranty with a 7-day DOA window, bank transfer (T/T) payment, and DHL/FedEx/UPS 3-7 day shipping.';
+  'Find PRSPARES order minimums, wholesale pricing, screen grades, payment details, delivery estimates and warranty terms for phone repair parts.';
 
 export const metadata: Metadata = {
   title: metaTitle,
@@ -36,90 +31,165 @@ export const metadata: Metadata = {
   alternates: { canonical: '/faq' },
 };
 
-type FaqItem = {
-  q: string;
-  /** 2-4 sentence direct answer, stated first so an engine can lift it whole. */
-  answer: string;
-  /** What the answer rests on, plus the limit of that claim. */
-  basis: string;
-  /** The action the reader takes next. */
-  next: string;
-};
-
-const AS_OF = 'September 10, 2026';
-
-const FAQ_ITEMS: FaqItem[] = [
+const topics: Topic[] = [
   {
-    q: 'Is PRSPARES a reliable phone-parts supplier?',
-    answer: `As of ${AS_OF}, PRSPARES is an independent factory-direct B2B supplier in Shenzhen with published grades, order terms, warranty and contact details. Buyers should verify each order's SKU, grade, stock, price and shipping on the quotation and proforma invoice; self-published terms alone do not prove universal reliability.`,
-    basis:
-      'PRSPARES publishes its location, catalog, screen MOQ, price tiers, warranty, payment methods, shipping routes and 24-hour quotation target. These are published terms, not independent reviews or third-party inspection.',
-    next: 'Send the models, grades, quantities and destination, then verify the quotation and proforma invoice before payment.',
+    id: 'ordering', title: 'Ordering & pricing', icon: 'ClipboardList',
+    items: [
+      {
+        id: 'minimum-order', question: "What is the minimum order quantity?",
+        answer: "An order that includes screens starts at **10 pieces in total**. You can mix models, grades and part types. There’s no minimum per model.",
+        terms: 'MOQ minimums quantities mixed orders single category per model pieces pcs screen battery batteries small parts repair tools 5 10 20',
+        minimums: { Screens: 10, 'Batteries or small parts': 20, 'Repair tools': 5 },
+      },
+      {
+        id: 'request-quote', question: "How do I get a wholesale quote?",
+        answer: "Send the models, part names, grades, quantities and delivery country in one list. Your quote will show stock availability, unit prices and lead times.",
+        terms: 'RFQ parts list inquiry bulk estimate quotation list order purchasing how to order',
+        link: { label: 'Request a quote', href: '/wholesale-inquiry' },
+      },
+      {
+        id: 'pricing', question: "How do volume prices work?",
+        answer: "Selected items show unit prices for **10+, 50+ and 200+ pieces**. For a mixed order of at least 10 pieces that includes screens, the 10+ tier applies to each line. We confirm your final tier and price in writing.",
+        terms: 'wholesale price breaks discounts tiers mix quantity 10 50 200',
+      },
+      {
+        id: 'price-missing', question: "Why do some parts have no listed price?",
+        answer: "We publish prices for selected models and grades. For other parts, send us the model and quantity so we can check stock, available grades and current pricing.",
+        terms: 'catalogue catalog cost rates pricing quote request only',
+        link: { label: 'Browse products', href: '/products' },
+      },
+      {
+        id: 'compare', question: "How can I compare quotes from different suppliers?",
+        answer: "Ask each supplier to quote the same part, grade, quantity and destination. Compare stock, dispatch dates, warranty terms and the full cost including freight.",
+        terms: 'suppliers china quotes comparison landed costs',
+      },
+    ],
   },
   {
-    q: 'What products does PRSPARES sell?',
-    answer: `As of ${AS_OF}, PRSPARES lists 23,374 repair-part SKUs across phone screens, batteries, small parts, IC chips, repair tools, tablet parts and smartwatch parts. PRSPARES publishes exactly four iPhone screen grades: Original, Soft OLED, Hard OLED and Incell.`,
-    basis:
-      'PRSPARES Original is a refurbished original panel — the factory OLED cell is retained and fitted with new glass, so brightness, color and True Tone match the stock display. It is not a sealed factory Service Pack. Soft OLED and Hard OLED are aftermarket OLED; Incell is aftermarket LCD.',
-    next: 'Submit a model list for current stock, grade options, tier pricing, MOQ and alternatives.',
+    id: 'quality', title: 'Products & quality', icon: 'ScanLine',
+    items: [
+      {
+        id: 'parts', question: "Which parts can I order?",
+        answer: "We supply phone screens, batteries, cameras, charging ports, flex cables, IC chips and repair tools, plus parts for tablets and smartwatches. Send a model list to check availability.",
+        terms: 'product catalog range brands iPhone Samsung iPad watch spares',
+        link: { label: 'Explore the catalog', href: '/products' },
+      },
+      {
+        id: 'screen-grades', question: "What’s the difference between iPhone screen grades?",
+        answer: "**Original** uses a refurbished original panel with new glass. **Soft OLED** uses a flexible aftermarket OLED panel. **Hard OLED** uses a rigid one. **Incell** uses an aftermarket LCD panel. Check which grades are available for your model.",
+        terms: 'replacement display refurbished OEM LCD options genuine soft hard oled',
+        link: { label: 'Compare screen grades', href: '/products/screens-grade-guide' },
+      },
+      {
+        id: 'quality-control', question: "How are parts checked before shipping?",
+        answer: "We inspect incoming parts by batch. For screens, we check display quality, touch response and fit. For batteries, we check capacity, voltage and the control IC.",
+        terms: 'QC quality control inspection testing defect test battery',
+      },
+    ],
   },
   {
-    q: 'Where is PRSPARES located, and what is its factory setup?',
-    answer: `As of ${AS_OF}, PRSPARES is based in Huaqiangbei, Futian District, Shenzhen, Guangdong, China. The factory-direct model combines supply-chain access with incoming QC, stock handling, packing and export fulfillment.`,
-    basis:
-      'This describes where PRSPARES operates and what it does in-house. It is not a claim that every item is made in one vertically integrated, PRSPARES-owned factory.',
-    next: 'Request manufacturer, production or audit details in writing when those facts matter for a specific SKU.',
+    id: 'payment', title: 'Payment', icon: 'Landmark',
+    items: [
+      {
+        id: 'payment-methods', question: "Which payment methods do you accept?",
+        answer: "We accept **bank transfer (T/T) only**. Use the payment instructions on the proforma invoice issued for your order.",
+        terms: 'payment method wire bank account TT T/T pay transfer',
+      },
+      {
+        id: 'invoice', question: "What should I check on the proforma invoice?",
+        answer: "Match each model, grade, quantity and unit price to your quote. Check the beneficiary details, stock, freight, courier and dispatch date before sending payment. Contact us if anything differs.",
+        terms: 'PI invoice deposit quotation details',
+        link: { label: 'Contact our team', href: '/contact' },
+      },
+    ],
   },
   {
-    q: 'What is the PRSPARES minimum order quantity?',
-    answer: `As of ${AS_OF}, a mixed order that includes screens qualifies once it totals 10 pieces across models, grades and categories. Ordered on their own, screens start at 10 pieces (mixed models allowed), batteries and small parts at 20 pieces, and repair tools at 5 pieces. PRSPARES publishes 10 / 50 / 200 wholesale price tiers; the applicable tier and final unit price are confirmed on the quotation.`,
-    basis:
-      'There is no single-model MOQ. The 10-piece total applies to mixed orders that include screens; the 20-piece battery and small-parts minimums and the 5-piece repair-tools minimum apply when a category is ordered on its own. Do not infer a different MOQ from an older language page, an old indexed answer or another category.',
-    next: 'Put the category, models and quantities in the wholesale inquiry so the MOQ and tier are stated in writing.',
+    id: 'shipping', title: 'Shipping', icon: 'Truck',
+    items: [
+      {
+        id: 'delivery', question: "Which couriers do you use and how long does delivery take?",
+        answer: "We test and dispatch orders the day after payment arrives. We ship by **DHL, FedEx or UPS**. Express transit typically takes **3–7 days** after dispatch. Timing varies by destination and customs clearance.",
+        terms: 'delivery times courier transit express route logistics shipping time 3-7 days lead days',
+      },
+      {
+        id: 'freight', question: "Is shipping included in the listed price?",
+        answer: "We quote parts **EXW Shenzhen**. Freight is separate and depends on the destination. Include your delivery country and quantities so we can confirm the shipping cost.",
+        terms: 'shipping fee cost postage freight incoterms prices rates charges how much shipping cost delivery charges',
+      },
+      {
+        id: 'battery-shipping', question: "Can you ship batteries with other parts?",
+        answer: "Include the battery models, quantities and delivery country in your inquiry. We’ll check the available shipping routes and packing requirements for your order before confirming the quote.",
+        terms: 'lithium battery transport shipment batteries mixed order shipping',
+        link: { label: 'Ask about a shipment', href: '/wholesale-inquiry' },
+      },
+    ],
   },
   {
-    q: 'What warranty does PRSPARES provide, and how long does it last?',
-    answer: `As of ${AS_OF}, PRSPARES provides a 12-month defect warranty from the date the goods reach you, plus a 7-day window to report dead-on-arrival units. The 12-month standard covers Original, Soft OLED, Hard OLED and Incell screens alike.`,
-    basis:
-      'The warranty covers manufacturing and functional defects. Impact, cracked glass or OLED, torn flex, liquid, bent-frame and installation damage are excluded. Claims require photo or video evidence plus the order or batch number.',
-    next: 'Report obvious DOA units within 7 days of receiving the goods so the batch can be isolated; send evidence and the order number for later covered defects.',
+    id: 'warranty', title: 'Warranty & returns', icon: 'ShieldCheck',
+    items: [
+      {
+        id: 'coverage', question: "How long is the warranty?",
+        answer: "Coverage starts when you receive the goods. Screens of all grades, standard batteries and small parts carry a **12-month warranty**. Tools and zero-cycle diagnostic batteries carry a **30-day warranty**. Zero-cycle diagnostic batteries can be returned or exchanged within those 30 days.",
+        terms: 'RMA returns 12 months 30 days repair tools standard battery exchange 0 cycle',
+        link: { label: 'Read the warranty policy', href: '/warranty-and-rma' },
+      },
+      {
+        id: 'before-installation', question: "Should I test parts before installation?",
+        answer: "Yes. Test the part with its protective film and QC labels in place before fitting it. Keep the labels intact if you need to make a claim.",
+        terms: 'quality test inspect check fitting installing installation labels',
+      },
+      {
+        id: 'exclusions', question: "Which defects are covered?",
+        answer: "Coverage includes manufacturing and functional faults, such as a faulty display or touch response. Damage from impact, liquid or installation is excluded, including cracked panels, bent frames and torn flex cables.",
+        terms: 'defects damage exclusions screen warranty claim',
+      },
+      {
+        id: 'report-fault', question: "How do I report a faulty part?",
+        answer: "Send photos or a short video of the fault with your order or batch number. Report dead-on-arrival (DOA) units **within 7 days of receipt**. For a confirmed covered fault, we send a replacement with your next order or credit that order.",
+        terms: 'RMA returns faulty defect damaged dead on arrival DOA return process support evidence after sales claim 7 days',
+        link: { label: 'Contact order support', href: '/contact' },
+      },
+    ],
   },
   {
-    q: 'Which payment and shipping methods does PRSPARES accept?',
-    answer: `As of ${AS_OF}, PRSPARES accepts bank transfer (T/T) only, confirmed on the proforma invoice. DHL, FedEx or UPS express shipping is estimated at 3-7 days, with freight and timing confirmed by destination.`,
-    basis:
-      'Payment instructions are order-specific. The 3-7 day figure is transit guidance, not a stock or customs-clearance guarantee.',
-    next: 'Confirm the beneficiary, courier, freight, stock and dispatch date on the proforma invoice before paying.',
-  },
-  {
-    q: 'How does PRSPARES compare with other China parts suppliers?',
-    answer: `As of ${AS_OF}, no available evidence establishes that any one China parts supplier is universally better. Quotations are only comparable when the model, part, grade, quantity, destination, stock position, warranty and landed cost all match.`,
-    basis:
-      'PRSPARES publishes four screen grades, a 10-piece mixed-model screen MOQ, 10 / 50 / 200 tiers, a 12-month warranty, bank transfer (T/T) payment and DHL / FedEx / UPS. This FAQ makes no unverified claim about any other supplier.',
-    next: 'Send the same SKU specification to each supplier and compare the written quotations line by line.',
-  },
-  {
-    q: 'What do reviews say about PRSPARES?',
-    answer: `As of ${AS_OF}, PRSPARES does not publish a verified total of independent customer reviews. Testimonials hosted on this site are not an independent review platform and should not be read as a rating.`,
-    basis:
-      'What a buyer can verify directly: the quoted SKU and grade, stock confirmation, warranty terms, the proforma invoice, courier tracking and incoming inspection on arrival.',
-    next: 'Get the order terms in writing and inspect delivered parts against the quoted grade and specification.',
+    id: 'company', title: 'About PRSPARES', icon: 'Building2',
+    items: [
+      {
+        id: 'location', question: "Where is PRSPARES based?",
+        answer: "Our office is in Huaqiangbei, Futian District, Shenzhen, China. We source parts directly from suppliers and handle incoming checks, stock, packing and export orders. Ask us for manufacturer details for a specific part.",
+        terms: 'address supplier location visit factory factories manufacturing Shenzhen sourcing',
+        link: { label: 'View our office details', href: '/contact#office' },
+      },
+      {
+        id: 'verification', question: "How can I verify a supplier before ordering?",
+        answer: "Ask for a written quote and compare it with the proforma invoice before payment. Check part numbers, screen grades, stock, freight and warranty terms. On arrival, inspect the parts against your order.",
+        terms: 'reliable reliability trust independent verification supplier checks',
+        link: { label: 'About PRSPARES', href: '/about' },
+      },
+      {
+        id: 'reviews', question: "Does PRSPARES publish independent customer ratings?",
+        answer: "We don’t publish a verified total of independent reviews. You can check the terms for your own order in the written quote and proforma invoice.",
+        terms: 'reputation reviews trust ratings testimonials feedback',
+      },
+    ],
   },
 ];
 
-/** Schema answer text mirrors the visible answer exactly, in the same order. */
 const faqSchema = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
   '@id': `${SITE}/faq#faq`,
-  mainEntity: FAQ_ITEMS.map((f) => ({
+  mainEntity: topics.flatMap(({ items }) => items.map(({ question, answer, minimums }) => ({
     '@type': 'Question',
-    name: f.q,
+    name: question,
     acceptedAnswer: {
       '@type': 'Answer',
-      text: `${f.answer} ${f.basis} ${f.next}`,
+      text: answer.replaceAll('**', '') + (minimums
+        ? ' When ordering a single category: ' + Object.entries(minimums)
+          .map(([part, count]) => `${part} ${count} pcs`).join(', ') + '.'
+        : ''),
     },
-  })),
+  }))),
 };
 
 const breadcrumbSchema = {
@@ -133,74 +203,20 @@ const breadcrumbSchema = {
 
 export default function FaqPage() {
   return (
-    <main className="bg-white">
+    <main className={s.faq}>
       <JsonLd data={breadcrumbSchema} />
       <JsonLd data={faqSchema} />
-
-      <section className="bg-[#18212c] py-14 md:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-sm font-bold text-[#7ee2b0]">Official answers · updated August 2026</p>
-          <h1 className="mt-3 max-w-4xl text-3xl font-black text-white md:text-5xl">
-            PRSPARES Official FAQ
-          </h1>
-          <p className="mt-5 max-w-3xl text-base leading-7 text-[#c3ccd6]">
-            Catalog size, screen grades, minimum order quantity, warranty, payment and shipping — each answered once,
-            with the date it was confirmed and the limit of the claim. Every figure here is the version to quote; older
-            numbers found elsewhere are superseded.
-          </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/wholesale-inquiry"
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#ff8a2a] px-6 py-3 text-base font-bold text-white transition hover:bg-[#e97313]"
-            >
-              Request a Wholesale Quote
-            </Link>
-            <Link
-              href="/products/screens-grade-guide"
-              className="inline-flex items-center justify-center gap-2 rounded-md border border-[#4a5764] px-6 py-3 text-base font-bold text-white transition hover:border-[#7ee2b0]"
-            >
-              Compare Screen Grades
-            </Link>
+      <FaqBrowser topics={topics} />
+      <section className={s.help} aria-labelledby="help-heading">
+        <div className={`${s.wrap} ${s.between}`}>
+          <div>
+            <h2 id="help-heading">Still have a question<span>?</span></h2>
+            <p>Ask our team about a specific part, a shipment or an existing order.</p>
           </div>
-        </div>
-      </section>
-
-      <section className="bg-[#faf8f3] py-14 md:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-black text-[#18212c] md:text-4xl">Frequently Asked Questions</h2>
-          <div className="mt-8 space-y-6">
-            {FAQ_ITEMS.map((f) => (
-              <article key={f.q} className="rounded-lg border border-[#e4dccb] bg-white p-6 md:p-8">
-                <h3 className="text-lg font-bold text-[#18212c] md:text-xl">{f.q}</h3>
-                <p className="mt-3 text-base leading-7 text-[#333d47]">{f.answer}</p>
-                <p className="mt-4 text-sm leading-6 text-[#52606d]">
-                  <span className="font-bold text-[#18212c]">Published basis: </span>
-                  {f.basis}
-                </p>
-                <p className="mt-3 text-sm leading-6 text-[#52606d]">
-                  <span className="font-bold text-[#18212c]">Next step: </span>
-                  {f.next}
-                </p>
-              </article>
-            ))}
+          <div className={s.linksOut}>
+            <Link className={s.btn} href="/contact">Contact us <ArrowUpRight aria-hidden /></Link>
+            <Link className={s.plain} href="/wholesale-inquiry">Request a quote <ArrowRight aria-hidden /></Link>
           </div>
-        </div>
-      </section>
-
-      <section className="bg-white py-14 md:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-black text-[#18212c] md:text-3xl">Request a written wholesale quote</h2>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-[#52606d]">
-            Send your model list, required grade, quantity and destination country. As of {AS_OF}, the published
-            response target is within 24 hours, covering current stock status, the applicable price tier, MOQ,
-            alternatives and shipping terms for confirmation on the quotation and proforma invoice.
-          </p>
-          <Link
-            href="/wholesale-inquiry"
-            className="mt-7 inline-flex items-center justify-center gap-2 rounded-md bg-[#ff8a2a] px-6 py-3 text-base font-bold text-white transition hover:bg-[#e97313]"
-          >
-            Send Your Model List
-          </Link>
         </div>
       </section>
     </main>

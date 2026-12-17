@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { wholesaleMoq, wholesaleProductProperties } from '@/utils/wholesale-schema';
+import { wholesaleProductProperties } from '@/utils/wholesale-schema';
 
 const metaTitle = 'Phone Repair Tools & IC Chips Wholesale from China | PRSPARES';
 const metaDescription =
@@ -40,16 +40,6 @@ export default function RepairToolsLayout({
     "brand": { "@type": "Brand", "name": "PRSPARES" },
     "additionalProperty": wholesaleProductProperties(5),
     "category": "Phone Repair Tools",
-    "offers": {
-      "@type": "AggregateOffer",
-      "priceCurrency": "USD",
-      "lowPrice": "3",
-      "highPrice": "350",
-      "offerCount": "45",
-      "availability": "https://schema.org/InStock",
-      "seller": { "@type": "Organization", "name": "PRSPARES" },
-      "eligibleQuantity": wholesaleMoq(5)
-    },
   };
 
   const faqSchema = {
@@ -59,12 +49,12 @@ export default function RepairToolsLayout({
       {
         "@type": "Question",
         "name": "What essential tools do I need to start a phone repair shop?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Basic starter kit: precision screwdriver set ($5-12), ESD tweezers ($8), opening tools ($3), anti-static mat ($15), True Tone programmer JC V1SE ($45), and screen tester ($35-85). Total under $200. Add hot air station ($95), microscope ($150), and LCD separator ($120) as volume grows." },
+        "acceptedAnswer": { "@type": "Answer", "text": "Basic starter kit: precision screwdriver set, ESD tweezers, opening tools, anti-static mat, True Tone programmer JC V1SE, and screen tester. Add hot air station, microscope, and LCD separator as volume grows." },
       },
       {
         "@type": "Question",
         "name": "JC V1SE vs i2C i6S — which True Tone programmer is better?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Both support iPhone 7-16 for True Tone, battery health, and Face ID data transfer. JC V1SE ($45) is more affordable with faster firmware updates. i2C i6S ($55) has a compact design. For most shops, JC V1SE offers best value. High-volume shops should consider JC V1S Pro Full Set ($120)." },
+        "acceptedAnswer": { "@type": "Answer", "text": "Both support iPhone 7-16 for True Tone, battery health, and Face ID data transfer. JC V1SE is more affordable with faster firmware updates. i2C i6S has a compact design. For most shops, JC V1SE offers best value. High-volume shops should consider JC V1S Pro Full Set." },
       },
       {
         "@type": "Question",
@@ -74,12 +64,12 @@ export default function RepairToolsLayout({
       {
         "@type": "Question",
         "name": "What hot air station temperature should I use for iPhone chip removal?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Shield removal: 280-300°C. Small IC chips: 340-360°C. CPU/NAND: 365-400°C with preheater at 150-180°C. Always use a preheater for BGA work. Start low and increase gradually. Quick 861DW ($95) recommended." },
+        "acceptedAnswer": { "@type": "Answer", "text": "Shield removal: 280-300°C. Small IC chips: 340-360°C. CPU/NAND: 365-400°C with preheater at 150-180°C. Always use a preheater for BGA work. Start low and increase gradually. Quick 861DW recommended." },
       },
       {
         "@type": "Question",
         "name": "LCD separator machine vs heat gun — which is better for screen refurbishment?",
-        "acceptedAnswer": { "@type": "Answer", "text": "LCD separator machines provide even, controlled heat with built-in vacuum — much safer than heat guns. For shops doing 3+ refurbishments per day, a separator (TBK-568R, $120) is essential. It pays for itself within a week." },
+        "acceptedAnswer": { "@type": "Answer", "text": "LCD separator machines provide even, controlled heat with built-in vacuum — much safer than heat guns. For shops doing 3+ refurbishments per day, a separator (TBK-568R) is essential." },
       },
     ],
   };

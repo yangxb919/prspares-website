@@ -1,13 +1,9 @@
 import type { Metadata } from 'next';
-import { wholesaleMoq, wholesaleProductProperties } from '@/utils/wholesale-schema';
-import { IPAD_BATTERY_CATALOG } from '@/data/ipad-battery-catalog';
+import { wholesaleProductProperties } from '@/utils/wholesale-schema';
 
-const CATALOG_LOW = Math.min(...IPAD_BATTERY_CATALOG.map((r) => r.p10));
-const CATALOG_HIGH = Math.max(...IPAD_BATTERY_CATALOG.map((r) => r.p10));
-
-const metaTitle = 'iPad Battery Wholesale — Tiered Pricing from $5.02 | PRSPARES';
+const metaTitle = 'iPad Battery Wholesale — Quotes by Model | PRSPARES';
 const metaDescription =
-  'Wholesale iPad batteries from Shenzhen: 16 real SKUs for iPad Pro, Air, mini and standard iPad with 10+/50+/200+ tiered pricing from $5.02, UN38.3 packing and 12-month warranty.';
+  'Wholesale iPad batteries from Shenzhen: 16 real SKUs for iPad Pro, Air, mini and standard iPad with 10+/50+/200+ pricing on request, UN38.3 packing and 12-month warranty.';
 
 export const metadata: Metadata = {
   title: metaTitle,
@@ -44,16 +40,6 @@ export default function iPadBatteryLayout({
     "brand": { "@type": "Brand", "name": "PRSPARES" },
     "additionalProperty": wholesaleProductProperties(20),
     "category": "iPad Batteries",
-    "offers": {
-      "@type": "AggregateOffer",
-      "priceCurrency": "USD",
-      "lowPrice": CATALOG_LOW.toFixed(2),
-      "highPrice": CATALOG_HIGH.toFixed(2),
-      "offerCount": String(IPAD_BATTERY_CATALOG.length),
-      "availability": "https://schema.org/InStock",
-      "seller": { "@type": "Organization", "name": "PRSPARES" },
-      "eligibleQuantity": wholesaleMoq(20)
-    },
   };
 
   const faqSchema = {
@@ -63,7 +49,7 @@ export default function iPadBatteryLayout({
       {
         "@type": "Question",
         "name": "How much does iPad battery replacement cost?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Apple charges $99-$149 depending on model. Third-party shops charge $79-$119. Wholesale battery cost: $5.02-$19.84 per unit at the 10+ tier. iPad Pro 12.9 batteries run $11.38-$19.84, iPad 7/8/9 batteries cost $6.30, and iPad mini batteries start at $5.02." },
+        "acceptedAnswer": { "@type": "Answer", "text": "Send the iPad model number and quantity for a wholesale battery quote. Freight depends on the destination and shipping route." },
       },
       {
         "@type": "Question",

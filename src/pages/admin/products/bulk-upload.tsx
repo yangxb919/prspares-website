@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
+import { managedProducts } from '@/lib/admin/access'
+import { getAdminActor } from '@/lib/admin/actor'
+import { getBrowserClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 
 // 支持的文件格式类型
@@ -26,7 +28,7 @@ interface BulkProductData {
 
 export default function BulkUploadProducts() {
   const [loading, setLoading] = useState(false)
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<Awaited<ReturnType<typeof getAdminActor>>>(null)
   const [uploadedFile, setUploadedFile] = useState<File | null>(null)
   const [fileFormat, setFileFormat] = useState<FileFormat>('csv')
   const [parsedData, setParsedData] = useState<BulkProductData[]>([])
@@ -38,51 +40,23 @@ export default function BulkUploadProducts() {
   }>({ success: 0, failed: 0, errors: [] })
   
   const router = useRouter()
-  const supabase = createPublicClient()
 
   // 检查用户权限
   useEffect(() => {
     const checkUser = async () => {
-      try {
-        const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true'
-        const userRole = localStorage.getItem('userRole')
-        const userEmail = localStorage.getItem('userEmail')
-        const userId = localStorage.getItem('userId')
-        
-        if (isLoggedIn && (userRole === 'admin' || userRole === 'author')) {
-          setUser({
-            email: userEmail,
-            id: userId
-          })
-          return
-        }
-        
-        const { data } = await supabase.auth.getUser()
-        if (!data.user) {
-          router.push('/auth/signin')
-          return
-        }
-        
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', data.user.id)
-          .single()
-        
-        if (error || !profile || (profile.role !== 'admin' && profile.role !== 'author')) {
-          router.push('/')
-          return
-        }
-        
-        setUser(data.user)
-      } catch (error) {
-        console.error('Authentication check failed:', error)
-        router.push('/auth/signin')
+      const actor = await getAdminActor()
+      if (!actor) {
+        void router.replace('/auth/signin')
+        return
       }
+      if (actor.role !== 'admin') {
+        void router.replace('/admin/products')
+        return
+      }
+      setUser(actor)
     }
-    
-    checkUser()
-  }, [])
+    void checkUser()
+  }, [router])
 
   // 生成slug
   const generateSlug = (name: string) => {
@@ -179,7 +153,6 @@ export default function BulkUploadProducts() {
         status: item.status === 'draft' ? 'draft' : 'publish'
       })).filter(item => item.name && item.regular_price > 0)
     } catch (error) {
-      console.error('JSON解析错误:', error)
       return []
     }
   }
@@ -203,7 +176,6 @@ export default function BulkUploadProducts() {
       
       setParsedData(data)
     } catch (error) {
-      console.error('文件解析错误:', error)
       alert('文件解析失败，请检查文件格式')
     }
   }
@@ -215,8 +187,8 @@ export default function BulkUploadProducts() {
       return
     }
 
-    if (!user) {
-      alert('请先登录后再进行批量上传')
+    if (user?.role !== 'admin') {
+      alert('请使用管理员账号登录')
       return
     }
 
@@ -232,13 +204,20 @@ export default function BulkUploadProducts() {
     for (let i = 0; i < parsedData.length; i++) {
       const product = parsedData[i]
       
+      const actor = await getAdminActor()
+      if (actor?.role !== 'admin' || actor.id !== user.id) {
+        results.failed += parsedData.length - i
+        results.errors.push('管理员身份已变更，已停止剩余上传')
+        break
+      }
       try {
         // 检查slug是否已存在
-        const { data: existingProduct } = await supabase
-          .from('products')
+        const { data: existingProduct, error: slugError } = await getBrowserClient()
+          .from(managedProducts(actor.role))
           .select('id')
           .eq('slug', product.slug || generateSlug(product.name))
-          .single()
+          .maybeSingle()
+        if (slugError) throw slugError
 
         if (existingProduct) {
           results.failed++
@@ -258,7 +237,7 @@ export default function BulkUploadProducts() {
           stock_status: product.stock_status || 'instock',
           status: product.status || 'draft', // 默认设置为草稿状态
           images: product.images || [],
-          author_id: user?.id, // 添加作者ID
+          author_id: actor.id,
           meta: {
             features: product.features || [],
             applications: product.applications || [],
@@ -267,36 +246,38 @@ export default function BulkUploadProducts() {
         }
 
         // 插入产品
-        const { data: newProduct, error } = await supabase
-          .from('products')
+        const { data: newProduct, error } = await getBrowserClient()
+          .from(managedProducts(actor.role))
           .insert([productData])
-          .select()
+          .select('id')
           .single()
 
         if (error) throw error
+        if (!newProduct) throw new Error('未能确认创建结果')
 
         // 如果有分类，创建关联
-        if (product.category && newProduct) {
-          const { data: category } = await supabase
-            .from('product_categories')
-            .select('id')
-            .eq('slug', product.category.toLowerCase().replace(/\s+/g, '-'))
-            .single()
-
-          if (category) {
-            await supabase
+        if (product.category) {
+          try {
+            const { data: category, error: categoryError } = await getBrowserClient()
+              .from('product_categories')
+              .select('id')
+              .eq('slug', product.category.toLowerCase().replace(/\s+/g, '-'))
+              .single()
+            if (categoryError || !category) throw new Error('未找到分类')
+            const { error: linkError } = await getBrowserClient()
               .from('product_to_category')
-              .insert([{
-                product_id: newProduct.id,
-                category_id: category.id
-              }])
+              .insert([{ product_id: newProduct.id, category_id: category.id }])
+            if (linkError) throw linkError
+          } catch {
+            results.failed++
+            results.errors.push(`产品 "${product.name}" 已创建，但未能确认分类关联，请核对后单独修正`)
+            continue
           }
         }
 
         results.success++
       } catch (error: any) {
         results.failed++
-        console.error('Product creation error:', error)
 
         // 提供更详细的错误信息
         let errorMessage = `产品 "${product.name}" 创建失败: `
@@ -307,14 +288,13 @@ export default function BulkUploadProducts() {
         } else if (error.message.includes('violates not-null constraint')) {
           errorMessage += '缺少必填字段'
         } else {
-          errorMessage += error.message
+          errorMessage += '未能确认创建结果，请先核对产品列表'
         }
 
         results.errors.push(errorMessage)
+      } finally {
+        setUploadProgress(Math.round(((i + 1) / parsedData.length) * 100))
       }
-
-      // 更新进度
-      setUploadProgress(Math.round(((i + 1) / parsedData.length) * 100))
     }
 
     setUploadResults(results)

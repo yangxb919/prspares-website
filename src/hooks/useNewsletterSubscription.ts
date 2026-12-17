@@ -64,7 +64,7 @@ export function useNewsletterSubscription(options: UseNewsletterSubscriptionOpti
 
       const data = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
+      if (!response.ok || data?.success !== true) {
         setErrorMessage(data?.error || 'Subscription failed. Please try again.');
         return false;
       }
@@ -77,8 +77,7 @@ export function useNewsletterSubscription(options: UseNewsletterSubscriptionOpti
         setSuccessMessage(null);
       }, successResetMs);
       return true;
-    } catch (error) {
-      console.error('Newsletter subscription error:', error);
+    } catch {
       setErrorMessage('Network error. Please check your connection and try again.');
       return false;
     } finally {

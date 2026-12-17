@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { wholesaleMoq, wholesaleProductProperties } from '@/utils/wholesale-schema';
+import { wholesaleProductProperties } from '@/utils/wholesale-schema';
 
 const metaTitle = 'iPhone Rear Camera Wholesale Module Supply | PRSPARES';
 const metaDescription =
@@ -60,16 +60,6 @@ export default function iPhoneCameraLayout({
     "brand": { "@type": "Brand", "name": "PRSPARES" },
     "additionalProperty": wholesaleProductProperties(20),
     "category": "Phone Camera Replacement Parts",
-    "offers": {
-      "@type": "AggregateOffer",
-      "priceCurrency": "USD",
-      "lowPrice": "0.65",
-      "highPrice": "57.13",
-      "offerCount": "6",
-      "availability": "https://schema.org/InStock",
-      "seller": { "@type": "Organization", "name": "PRSPARES" },
-      "eligibleQuantity": wholesaleMoq(20)
-    },
   };
 
   const breadcrumbSchema = {

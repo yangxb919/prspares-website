@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
+import { getAdminActor } from '@/lib/admin/actor'
+import { getBrowserClient } from '@/lib/supabase/client'
 import { compressImage, COMPRESSION_PRESETS, supportsWebP } from '@/utils/imageCompression'
 import { readErrorMessage, readJsonResponse } from '@/utils/fetchResponse'
 import Link from 'next/link'
@@ -16,41 +17,29 @@ interface UploadedImage {
 
 export default function ImageUploadHelper() {
   const [loading, setLoading] = useState(false)
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<Awaited<ReturnType<typeof getAdminActor>>>(null)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [uploadedImages, setUploadedImages] = useState<UploadedImage[]>([])
   const [uploadProgress, setUploadProgress] = useState(0)
 
   const router = useRouter()
-  const supabase = createPublicClient()
 
   // 检查用户权限
   useEffect(() => {
     const checkUser = async () => {
-      try {
-        const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true'
-        const userRole = localStorage.getItem('userRole')
-
-        if (isLoggedIn && (userRole === 'admin' || userRole === 'author')) {
-          setUser({ role: userRole })
-          return
-        }
-
-        const { data } = await supabase.auth.getUser()
-        if (!data.user) {
-          router.push('/auth/signin')
-          return
-        }
-
-        setUser(data.user)
-      } catch (error) {
-        console.error('Authentication check failed:', error)
-        router.push('/auth/signin')
+      const actor = await getAdminActor()
+      if (!actor) {
+        void router.replace('/auth/signin')
+        return
       }
+      if (actor.role !== 'admin') {
+        void router.replace('/admin/products')
+        return
+      }
+      setUser(actor)
     }
-
-    checkUser()
-  }, [])
+    void checkUser()
+  }, [router])
 
   // 处理文件选择
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -82,10 +71,15 @@ export default function ImageUploadHelper() {
       return
     }
 
+    const actor = await getAdminActor()
+    if (actor?.role !== 'admin' || actor.id !== user?.id) {
+      void router.replace('/admin/products')
+      return
+    }
     setLoading(true)
     setUploadProgress(0)
 
-    const { data: { session } } = await supabase.auth.getSession()
+    const { data: { session } } = await getBrowserClient().auth.getSession()
     const headers: HeadersInit = {}
     if (session?.access_token) {
       headers['Authorization'] = `Bearer ${session.access_token}`
@@ -104,9 +98,7 @@ export default function ImageUploadHelper() {
             : { ...COMPRESSION_PRESETS.high, maxWidth: 1400, maxHeight: 1400, maxSizeKB: 700 }
           const compressed = await compressImage(file, preset)
           uploadFile = compressed.file
-        } catch (compressionError) {
-          console.warn('Image compression failed, uploading original file:', compressionError)
-        }
+        } catch { /* Fall back to the original file. */ }
       }
       if (uploadFile.size > 900 * 1024) {
         throw new Error('图片压缩后仍超过 1MB（可能会触发 413）。请换更小的图片或提高服务器上传限制。')
@@ -155,6 +147,7 @@ export default function ImageUploadHelper() {
         }
 
         const data = await readJsonResponse<{ url: string; fileName: string }>(response)
+        if (!data?.url || !data.fileName) throw new Error('未能确认图片上传成功')
 
         uploadItem.url = data.url
         uploadItem.status = 'success'
@@ -222,7 +215,6 @@ export default function ImageUploadHelper() {
     navigator.clipboard.writeText(urls).then(() => {
       alert('所有图片URL已复制到剪贴板')
     }).catch(err => {
-      console.error('复制失败:', err)
       alert('复制失败，请手动复制')
     })
   }

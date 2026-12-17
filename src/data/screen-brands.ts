@@ -27,7 +27,7 @@ export const SCREEN_BRANDS: ScreenBrandDef[] = [
   {
     key: 'gx',
     label: 'GX',
-    h1: 'GX iPhone Screens — Wholesale OLED Price List',
+    h1: 'GX iPhone Screens — Wholesale OLED Catalog',
     definition:
       'GX is a third-party aftermarket panel brand that makes both soft (flexible) and hard (rigid) OLED iPhone replacement screens. A GX screen listed simply as "GX OLED" is the soft version; hard GX assemblies are always labeled hard.',
     positioning:
@@ -35,16 +35,16 @@ export const SCREEN_BRANDS: ScreenBrandDef[] = [
     bestFor:
       'OLED repairs where the shop wants a recognized aftermarket panel name below Original-grade pricing.',
     gradeFaqQ: 'Is GX a soft OLED or a hard OLED screen?',
-    metaTitle: 'GX iPhone Screens Wholesale — OLED Price List & SKUs | PRSPARES',
+    metaTitle: 'GX iPhone Screens Wholesale — OLED Catalog | PRSPARES',
     metaDescription:
-      'GX iPhone screen wholesale: GX hard and soft OLED assemblies with live 10/50/200 tier pricing and a 12-month warranty. No single-model MOQ — mix GX with any models and categories to reach the 10-piece order minimum.',
+      'GX iPhone screen wholesale: GX hard and soft OLED assemblies with 10/50/200 tier quotes and a 12-month warranty. No single-model MOQ — mix GX with any models and categories to reach the 10-piece order minimum.',
     keywords:
       'gx screen, gx iphone screen, gx hard oled, gx oled screen, gx display wholesale, gx screen supplier',
   },
   {
     key: 'jk',
     label: 'JK',
-    h1: 'JK iPhone Screens — Wholesale Incell & OLED Price List',
+    h1: 'JK iPhone Screens — Wholesale Incell & OLED Catalog',
     definition:
       'JK is a third-party aftermarket panel brand that makes incell LCD, soft OLED and hard OLED iPhone replacement screens, known for value-priced incell assemblies alongside its OLED lines.',
     positioning:
@@ -52,9 +52,9 @@ export const SCREEN_BRANDS: ScreenBrandDef[] = [
     bestFor:
       'Shops running a two-tier repair menu (premium OLED + budget incell) that prefer one consistent panel brand.',
     gradeFaqQ: 'Is JK an incell or an OLED screen?',
-    metaTitle: 'JK iPhone Screens Wholesale — Incell & OLED Price List | PRSPARES',
+    metaTitle: 'JK iPhone Screens Wholesale — Incell & OLED Catalog | PRSPARES',
     metaDescription:
-      'JK iPhone screen wholesale: JK incell, soft OLED and hard OLED assemblies with live 10/50/200 tier pricing and a 12-month warranty. No single-model MOQ — mix JK models, grades and categories to reach the 10-piece order minimum.',
+      'JK iPhone screen wholesale: JK incell, soft OLED and hard OLED assemblies with 10/50/200 tier quotes and a 12-month warranty. No single-model MOQ — mix JK models, grades and categories to reach the 10-piece order minimum.',
     keywords:
       'jk screen, jk incell, jk iphone screen, jk oled, jk display wholesale, jk incell screen supplier',
   },

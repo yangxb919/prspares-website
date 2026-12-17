@@ -1,6 +1,8 @@
 import Link from 'next/link';
+import { ReportContents, ReportHero } from '../ReportHero';
+import s from '../reports.module.css';
 import Image from 'next/image';
-import { ArrowRight, Calendar, Clock, Tag, Shield, TrendingUp, Users, CheckCircle } from 'lucide-react';
+import { ArrowRight, Tag, Shield, TrendingUp, Users, CheckCircle } from 'lucide-react';
 
 export const metadata = {
   title: "2024 Complete Guide to Buying Phone Repair Parts | PRSPARES",
@@ -15,51 +17,11 @@ export const metadata = {
 
 export default function PhoneRepairPartsGuide() {
   return (
-    <div className="min-h-screen bg-white">
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white">
-        <div className="absolute inset-0">
-          <Image
-            src="/images/news/hero-background.jpg"
-            alt="Mobile repair parts market overview"
-            fill
-            className="object-cover opacity-30"
-            priority
-          />
-        </div>
-        <div className="relative container mx-auto px-4 py-20 max-w-4xl">
-          <div className="text-center">
-            <div className="inline-flex items-center bg-green-500 text-white px-4 py-2 rounded-full text-sm font-semibold mb-6">
-              <Tag className="w-4 h-4 mr-2" />
-              Featured Guide
-            </div>
-            <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
-              2024 Complete Guide to Buying Phone Repair Parts
-            </h1>
-            <p className="text-xl md:text-2xl text-blue-100 mb-8 leading-relaxed">
-              Comprehensive guide to mobile phone repair parts including screens, batteries, cameras,
-              and expert insights on authentic vs compatible parts
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-blue-200">
-              <div className="flex items-center">
-                <Calendar className="w-5 h-5 mr-2" />
-                September 12, 2024
-              </div>
-              <div className="flex items-center">
-                <Clock className="w-5 h-5 mr-2" />
-                25 min read
-              </div>
-              <div className="flex items-center">
-                <Tag className="w-5 h-5 mr-2" />
-                Featured, Guide, Mobile Repair
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+    <main className={s.reports}>
+      <ReportHero path="/news/complete-guide-to-buying-phone-repair-parts" title="2024 Complete Guide to Buying Phone Repair Parts"
+        summary="Comprehensive guide to mobile phone repair parts including screens, batteries, cameras, and expert insights on authentic vs compatible parts" />
 
-      {/* CTA Section */}
-      <section className="bg-gradient-to-r from-green-500 to-emerald-600 text-white py-12">
+      <section className={s.strip}>
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-2xl font-bold mb-4">Need Professional Phone Repair Parts?</h2>
           <p className="text-lg mb-6 opacity-90">
@@ -76,29 +38,14 @@ export default function PhoneRepairPartsGuide() {
       </section>
 
       {/* Main Content Area with Sidebar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar with Table of Contents */}
-          <aside className="hidden lg:block lg:w-1/4">
-            <div className="sticky top-24">
-              <div className="bg-white border rounded-xl p-6 shadow-sm">
-                <h3 className="font-semibold mb-4 text-gray-900">Contents</h3>
-                <nav className="space-y-2 text-sm">
-                  <a href="#introduction" className="block px-3 py-2 rounded hover:bg-gray-50 text-gray-700 hover:text-green-600 transition-colors">Market Overview</a>
-                  <a href="#screen-parts" className="block px-3 py-2 rounded hover:bg-gray-50 text-gray-700 hover:text-green-600 transition-colors">Screen Components</a>
-                  <a href="#battery-parts" className="block px-3 py-2 rounded hover:bg-gray-50 text-gray-700 hover:text-green-600 transition-colors">Battery Technology</a>
-                  <a href="#camera-parts" className="block px-3 py-2 rounded hover:bg-gray-50 text-gray-700 hover:text-green-600 transition-colors">Camera & Sensors</a>
-                  <a href="#comparison" className="block px-3 py-2 rounded hover:bg-gray-50 text-gray-700 hover:text-green-600 transition-colors">Original vs Compatible</a>
-                  <a href="#pricing" className="block px-3 py-2 rounded hover:bg-gray-50 text-gray-700 hover:text-green-600 transition-colors">Price Analysis</a>
-                  <a href="#suppliers" className="block px-3 py-2 rounded hover:bg-gray-50 text-gray-700 hover:text-green-600 transition-colors">Supplier Guide</a>
-                  <a href="#guide" className="block px-3 py-2 rounded hover:bg-gray-50 text-gray-700 hover:text-green-600 transition-colors">Quality Assurance</a>
-                </nav>
-              </div>
-            </div>
-          </aside>
+      <div className={s.wrap}>
+        <div className={s.reading}>
+          <ReportContents>
+            <a href="#introduction">Market Overview</a>
+            <a href="#screen-parts">Screen Components</a>
+          </ReportContents>
 
-          {/* Main Content */}
-          <div className="lg:w-3/4">
+          <div className={s.content}>
             {/* Introduction Section */}
             <section id="introduction" className="bg-gray-50 rounded-2xl p-8 mb-8">
               <div className="text-center mb-12">
@@ -207,8 +154,8 @@ export default function PhoneRepairPartsGuide() {
                 <div className="flex items-start">
                   <div className="flex-shrink-0 mr-6">
                     <Image
-                      src="/images/news/repair-market-overview.jpg"
-                      alt="Mobile repair parts market overview"
+                      src="/hero/about/inspection.webp"
+                      alt="A technician checking parts at the repair bench"
                       width={192}
                       height={128}
                       className="object-cover rounded-lg shadow-md"
@@ -581,7 +528,7 @@ export default function PhoneRepairPartsGuide() {
       </div>
 
       {/* Final CTA Section */}
-      <section className="bg-gradient-to-r from-blue-600 to-purple-700 text-white py-16">
+      <section className={s.cta}>
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-3xl font-bold mb-6">
             Ready to Source Quality Phone Repair Parts?
@@ -607,6 +554,6 @@ export default function PhoneRepairPartsGuide() {
           </div>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

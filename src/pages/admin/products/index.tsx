@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
+import { managedProducts } from '@/lib/admin/access'
+import { getAdminActor } from '@/lib/admin/actor'
+import { getBrowserClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import Image from 'next/image'
-import { convertToProducts } from '@/utils/type-converters'
 
 // Product type definition based on Supabase products table
 type Product = {
@@ -37,149 +38,74 @@ type Product = {
 export default function ProductManagement() {
   const [loading, setLoading] = useState(true)
   const [products, setProducts] = useState<Product[]>([])
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<Awaited<ReturnType<typeof getAdminActor>>>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | 'publish' | 'draft'>('all')
   const [stockFilter, setStockFilter] = useState<'all' | 'instock' | 'outofstock'>('all')
   const router = useRouter()
-  const supabase = createPublicClient()
 
   // Check user authentication status and permissions
   useEffect(() => {
-    const checkUser = async () => {
-      try {
-        // First check local storage
-        const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true'
-        const userRole = localStorage.getItem('userRole')
-        const userEmail = localStorage.getItem('userEmail')
-        
-        if (isLoggedIn && (userRole === 'admin' || userRole === 'author')) {
-          // Use local storage info to set user state first
-          setUser({
-            email: userEmail,
-            id: localStorage.getItem('userId')
-          })
-          fetchProductsWithLocalUser()
-          return
-        }
-        
-        // If no local storage info, try to get from Supabase
-        const { data } = await supabase.auth.getUser()
-        if (!data.user) {
-          router.push('/auth/signin')
-          return
-        }
-        
-        // Check if user has admin privileges
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', data.user.id)
-          .single()
-        
-        if (error || !profile || (profile.role !== 'admin' && profile.role !== 'author')) {
-          router.push('/')
-          return
-        }
-        
-        setUser(data.user)
-        fetchProducts(data.user)
-      } catch (error) {
-        console.error('Authentication check failed:', error)
-        router.push('/auth/signin')
+    let active = true
+    const load = async () => {
+      const actor = await getAdminActor()
+      if (!active) return
+      if (!actor) {
+        void router.replace('/auth/signin')
+        return
       }
+      const fields = actor.role === 'admin'
+        ? 'id,author_id,name,sku,short_desc,status,stock_status,stock_quantity,images,created_at,regular_price,sale_price'
+        : 'id,author_id,name,sku,short_desc,status,stock_status,stock_quantity,images,created_at'
+      let query = getBrowserClient().from(managedProducts(actor.role)).select(fields).order('created_at', { ascending: false })
+      if (actor.role === 'author') query = query.eq('author_id', actor.id)
+      const { data, error } = await query
+      if (!active) return
+      if (error) {
+        alert('Failed to fetch products.')
+        void router.replace('/admin')
+        return
+      }
+      setUser(actor)
+      setProducts(data as Product[])
+      setLoading(false)
     }
-    
-    checkUser()
-  }, [])
+    void load()
+    return () => { active = false }
+  }, [router])
 
-  // Fetch products using local user info
-  const fetchProductsWithLocalUser = async () => {
-    const userRole = localStorage.getItem('userRole')
-    const userId = localStorage.getItem('userId')
-    
-    setLoading(true)
-    
-    let query = supabase.from('products').select('*').order('created_at', { ascending: false })
-    
-    // If author, can only see their own products
-    if (userRole === 'author') {
-      query = query.eq('author_id', String(userId))
-    }
-    
-    const { data, error } = await query
-    
-    if (error) {
-      console.error('Failed to fetch products:', error)
-    } else {
-      setProducts((data as any) || [])
-    }
-    setLoading(false)
-  }
-
-  // Fetch product list
-  const fetchProducts = async (currentUser?: any) => {
-    const targetUser = currentUser || user
-    if (!targetUser) return
-    
-    setLoading(true)
-    
-    // Admin can see all products, author can only see their own
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', targetUser.id)
-      .single()
-
-    let query = supabase.from('products').select('*').order('created_at', { ascending: false })
-    
-    // If author, can only see their own products
-    if (profile?.role === 'author') {
-      query = query.eq('author_id', targetUser.id)
-    }
-    
-    const { data, error } = await query
-    
-    if (error) {
-      console.error('Failed to fetch products:', error)
-    } else {
-      setProducts((data as any) || [])
-    }
-    setLoading(false)
-  }
-
-  // Delete product
   const deleteProduct = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this product? This action cannot be undone.')) {
+    if (!confirm('Are you sure you want to delete this product? This action cannot be undone.')) return
+    const actor = await getAdminActor()
+    if (!actor || actor.id !== user?.id || actor.role !== user.role) {
+      void router.replace('/auth/signin')
       return
     }
-
-    const { error } = await supabase
-      .from('products')
-      .delete()
-      .eq('id', String(id))
-    
-    if (error) {
-      alert(`Failed to delete product: ${error.message}`)
-    } else {
-      // Refresh product list
-      fetchProducts()
+    let query = getBrowserClient().from(managedProducts(actor.role)).delete().eq('id', id)
+    if (actor.role === 'author') query = query.eq('author_id', actor.id)
+    const { data, error } = await query.select('id').single()
+    if (error || !data) {
+      alert('Failed to delete product. Check your permissions and refresh.')
+      return
     }
+    setProducts(rows => rows.filter(row => row.id !== id))
   }
 
-  // Update product status (publish/draft)
-  const updateProductStatus = async (id: string, newStatus: 'draft' | 'publish') => {
-    const { error } = await supabase
-      .from('products')
-      .update({ status: newStatus })
-      .eq('id', String(id))
-    
-    if (error) {
-      alert(`Failed to update status: ${error.message}`)
-    } else {
-      // Refresh product list
-      fetchProducts()
+  const updateProductStatus = async (id: string, newStatus: Product['status']) => {
+    const actor = await getAdminActor()
+    if (!actor || actor.id !== user?.id || actor.role !== user.role) {
+      void router.replace('/auth/signin')
+      return
     }
+    const changes = { status: newStatus }
+    let query = getBrowserClient().from(managedProducts(actor.role)).update(changes).eq('id', id)
+    if (actor.role === 'author') query = query.eq('author_id', actor.id)
+    const { data, error } = await query.select('id,status').single()
+    if (error || !data) {
+      alert('Failed to update status. Check your permissions and refresh.')
+      return
+    }
+    setProducts(rows => rows.map(row => row.id === id ? { ...row, status: data.status } : row))
   }
 
   // Format price
@@ -198,9 +124,18 @@ export default function ProductManagement() {
   }
 
   // Get product image
-  const getProductImage = (images: any[]) => {
-    if (!images || images.length === 0) return '/placeholder-product.jpg'
-    return images[0]?.url || '/placeholder-product.jpg'
+  const getProductImage = (product: Product) => {
+    const first = Array.isArray(product.images) ? product.images[0] : null
+    const src = typeof first === 'string' ? first : first?.url
+    if (typeof src !== 'string' || !/^(?:\/(?!\/)|https:\/\/)/i.test(src)) return null
+    return (
+      <Image
+        src={src}
+        alt={product.name}
+        fill
+        className="object-cover group-hover:scale-110 transition-transform duration-300"
+      />
+    )
   }
 
   // Filter products based on search and filters
@@ -272,7 +207,7 @@ export default function ProductManagement() {
               </div>
               <button 
                 onClick={async () => {
-                  await supabase.auth.signOut()
+                  await getBrowserClient().auth.signOut()
                   router.push('/auth/signin')
                 }}
                 className="bg-white/50 hover:bg-white/70 text-gray-900 px-4 py-2 rounded-lg font-medium transition-all duration-200 border border-white/30 hover:scale-105"
@@ -308,6 +243,7 @@ export default function ProductManagement() {
                   </svg>
                   Add New Product
                 </Link>
+                {user?.role === 'admin' && <>
                 <Link
                   href="/admin/products/image-helper"
                   className="group inline-flex items-center px-6 py-3 border border-transparent text-sm font-medium rounded-xl shadow-lg text-white bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-all duration-200 transform hover:scale-105"
@@ -326,6 +262,7 @@ export default function ProductManagement() {
                   </svg>
                   Bulk Upload
                 </Link>
+                </>}
               </div>
             </div>
 
@@ -428,12 +365,7 @@ export default function ProductManagement() {
                   <div key={product.id} className="bg-white/70 backdrop-blur-sm rounded-2xl shadow-lg border border-white/20 hover:shadow-xl transition-all duration-300 group overflow-hidden">
                     {/* Product Image */}
                     <div className="aspect-w-16 aspect-h-9 relative overflow-hidden rounded-t-2xl">
-                      <Image
-                        src={getProductImage(product.images)}
-                        alt={product.name}
-                        fill
-                        className="object-cover group-hover:scale-110 transition-transform duration-300"
-                      />
+                      {getProductImage(product)}
                       <div className="absolute top-4 left-4 flex flex-wrap gap-2">
                         <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
                           product.status === 'publish' 
@@ -467,7 +399,7 @@ export default function ProductManagement() {
                       {/* Price and Stock */}
                       <div className="flex items-center justify-between mb-4">
                         <div>
-                          <div className="flex items-center space-x-2">
+                          {user?.role === 'admin' && <div className="flex items-center space-x-2">
                             {product.sale_price ? (
                               <>
                                 <span className="text-lg font-bold text-green-600">{formatPrice(product.sale_price)}</span>
@@ -476,7 +408,7 @@ export default function ProductManagement() {
                             ) : (
                               <span className="text-lg font-bold text-gray-900">{formatPrice(product.regular_price)}</span>
                             )}
-                          </div>
+                          </div>}
                           {product.stock_quantity !== null && (
                             <p className="text-xs text-gray-800">Stock: {product.stock_quantity}</p>
                           )}

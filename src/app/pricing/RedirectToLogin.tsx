@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import s from '../account.module.css';
 
 export function RedirectToLogin() {
   const router = useRouter();
@@ -19,9 +20,9 @@ export function RedirectToLogin() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white antialiased flex items-center justify-center">
+    <main className={s.pending} role="status">
       <div className="text-center max-w-md mx-auto px-6">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-400 mx-auto mb-4"></div>
+        <div className="motion-safe:animate-spin rounded-full h-9 w-9 border-2 border-[#d7dfda] border-t-[#116b44] mx-auto mb-4"></div>
         <h2 className="text-xl font-semibold mb-2">Authentication Required</h2>
         <p className="text-gray-400 mb-4">
           You need to be logged in to view product pricing. Redirecting to login page...
@@ -30,6 +31,6 @@ export function RedirectToLogin() {
           <p>If you don't have an account, you can register for free.</p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

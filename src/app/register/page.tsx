@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { getBrowserClient } from "@/lib/supabase/client";
-import "../superdesign.css";
+import s from "../account.module.css";
 import Link from "next/link";
 
 export default function RegisterPage() {
@@ -37,15 +37,16 @@ export default function RegisterPage() {
   }, [email, password]);
 
   return (
-    <div className="flex items-center justify-center min-h-[70vh]">
-      <div className="login-card w-full max-w-md p-8 space-y-6">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold tracking-tight">Create Account</h1>
-          <p className="text-gray-400 mt-2">Register to view product pricing</p>
+    <main className={s.account}>
+      <div className={s.panel}>
+        <div>
+          <div className={s.eyebrow}>Wholesale account</div>
+          <h1>Create account</h1>
+          <p>Register to view product pricing</p>
         </div>
         {sent ? (
           <div className="space-y-4">
-            <div role="status" className="text-sm text-green-400" aria-live="polite">
+            <div role="status" aria-live="polite">
               Confirmation email sent. Please check your inbox and verify your email.
             </div>
             <button
@@ -75,31 +76,29 @@ export default function RegisterPage() {
             </button>
           </div>
         ) : (
-          <form className="space-y-6" onSubmit={onSubmit} aria-label="Register form">
-            {error && <div role="alert" className="text-sm text-red-400">{error}</div>}
+          <form onSubmit={onSubmit} aria-label="Register form">
+            {error && <div role="alert">{error}</div>}
             <div>
-              <label htmlFor="email" className="text-sm font-medium text-gray-300">Email address</label>
+              <label htmlFor="email">Email address</label>
               <input
                 type="email"
                 id="email"
                 name="email"
                 required
                 autoComplete="email"
-                className="form-input w-full px-4 py-3 mt-2"
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
             <div>
-              <label htmlFor="password" className="text-sm font-medium text-gray-300">Password</label>
+              <label htmlFor="password">Password</label>
               <input
                 type="password"
                 id="password"
                 name="password"
                 required
                 autoComplete="new-password"
-                className="form-input w-full px-4 py-3 mt-2"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -108,19 +107,19 @@ export default function RegisterPage() {
                 aria-label="Password"
                 data-testid="password-input"
               />
-              <p className="text-xs text-gray-400 mt-1">Must be at least 6 characters</p>
+              <p className={s.helper}>Must be at least 6 characters</p>
             </div>
             <div>
-              <button type="submit" className="btn-primary w-full py-3 font-semibold" disabled={loading}>
+              <button type="submit" className={s.primary} disabled={loading}>
                 {loading ? "Creating..." : "Create account"}
               </button>
             </div>
           </form>
         )}
-        <p className="text-sm text-center text-gray-400">
+        <p className="text-center text-sm">
           Already have an account? <Link href="/login" className="underline">Login</Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

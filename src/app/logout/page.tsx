@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import s from '../account.module.css';
 import { getBrowserClient } from '@/lib/supabase/client';
 
 export default function LogoutPage() {
@@ -32,11 +33,11 @@ export default function LogoutPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white antialiased flex items-center justify-center">
+    <main className={s.pending} role="status">
       <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-400 mx-auto mb-4"></div>
+        <div className="motion-safe:animate-spin rounded-full h-9 w-9 border-2 border-[#d7dfda] border-t-[#116b44] mx-auto mb-4"></div>
         <p className="text-gray-400">Logging out...</p>
       </div>
-    </div>
+    </main>
   );
 }

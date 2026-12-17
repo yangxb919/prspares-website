@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { wholesaleMoq, wholesaleProductProperties } from '@/utils/wholesale-schema';
+import { wholesaleProductProperties } from '@/utils/wholesale-schema';
 
 const metaTitle = 'Wholesale Phone Small Parts Camera Ports from China | PRSPARES';
 const metaDescription =
@@ -40,16 +40,6 @@ export default function SmallPartsLayout({
     "brand": { "@type": "Brand", "name": "PRSPARES" },
     "additionalProperty": wholesaleProductProperties(20),
     "category": "Phone Small Parts",
-    "offers": {
-      "@type": "AggregateOffer",
-      "priceCurrency": "USD",
-      "lowPrice": "2",
-      "highPrice": "65",
-      "offerCount": "65",
-      "availability": "https://schema.org/InStock",
-      "seller": { "@type": "Organization", "name": "PRSPARES" },
-      "eligibleQuantity": wholesaleMoq(20)
-    },
   };
 
   const faqSchema = {
@@ -64,7 +54,7 @@ export default function SmallPartsLayout({
       {
         "@type": "Question",
         "name": "What is the best method for iPhone back glass replacement — laser or heat gun?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Laser removal is the professional standard with 95%+ success rate and no internal heat damage risk. Heat gun method works but risks damage above 120°C. For shops doing 5+ repairs per week, we recommend laser. We supply both back glass panels (from $2) and laser machines ($350)." },
+        "acceptedAnswer": { "@type": "Answer", "text": "Laser removal is the professional standard with 95%+ success rate and no internal heat damage risk. Heat gun method works but risks damage above 120°C. For shops doing 5+ repairs per week, we recommend laser. We supply both back glass panels and laser machines." },
       },
       {
         "@type": "Question",

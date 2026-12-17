@@ -21,6 +21,7 @@ export interface RfqInput {
 }
 
 export interface RfqPayload {
+  requestId?: string;
   name: string;
   email: string;
   company: string;
@@ -65,20 +66,59 @@ export async function notifyRfqByEmail(payload: RfqPayload): Promise<void> {
     },
     body: JSON.stringify(payload),
     keepalive: true,
-  });
+  }).catch(() => null);
 
-  if (!response.ok) {
-    let errorText = `HTTP ${response.status}`;
-    try {
-      const result = await response.json();
-      if (result?.error) {
-        errorText = result.error;
-      }
-    } catch {
-      // Keep fallback error text.
-    }
-    throw new Error(`Email notification failed: ${errorText}`);
+  const result = await response?.json().catch(() => null);
+  if (response?.ok && result?.success === true && (result.dbOk === true || result.emailOk === true)) {
+    return;
   }
+  if (response?.status === 429) throw new Error('Please wait a minute before trying again.');
+  if (response?.status === 400 || response?.status === 403) {
+    throw new Error('We could not validate your inquiry. Please check your details and try again.');
+  }
+  if (response?.status === 500 && result?.error === 'Failed to record inquiry') {
+    throw new Error('We could not receive your inquiry. Please try again or contact us directly.');
+  }
+  throw new Error('We could not confirm receipt. Please check with us before sending again.');
+}
+
+const sending = new Map<string, Promise<RfqPayload>>();
+const pendingIds = new Map<string, string>();
+
+function newRequestId() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') return crypto.randomUUID();
+  if (typeof globalThis.crypto?.getRandomValues !== 'function') return;
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+
+async function sendDraft(payload: RfqPayload, draft: string): Promise<RfqPayload> {
+  // Persist only a digest and an opaque ID. Storage may be blocked in embedded browsers.
+  let storageKey: string | undefined;
+  let saved: string | null = null;
+  try {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(draft));
+    storageKey = 'prspares:rfq:' + Array.from(new Uint8Array(hash)).join('.');
+    saved = window.sessionStorage.getItem(storageKey);
+  } catch {}
+
+  const key = storageKey || draft;
+  const requestId = pendingIds.get(key) ||
+    (saved && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved)
+      ? saved : newRequestId());
+  if (requestId) {
+    payload.requestId = requestId;
+    pendingIds.set(key, requestId);
+    try { if (storageKey) window.sessionStorage.setItem(storageKey, requestId); } catch {}
+  }
+
+  await notifyRfqByEmail(payload);
+  pendingIds.delete(key);
+  try { if (storageKey) window.sessionStorage.removeItem(storageKey); } catch {}
+  return payload;
 }
 
 export async function submitRfqAndNotify(input: RfqInput): Promise<RfqPayload> {
@@ -102,10 +142,12 @@ export async function submitRfqAndNotify(input: RfqInput): Promise<RfqPayload> {
 
   validate(payload);
 
-  // Persistence + email both happen server-side in /api/send-rfq-email
-  // (writes contact_submissions via service-role, then sends SMTP). Earlier
-  // client-side .from('rfqs') insert pointed at a non-existent table and
-  // silently swallowed errors — removed.
-  await notifyRfqByEmail(payload);
-  return payload;
+  const draft = JSON.stringify([
+    payload.name, payload.email, payload.company, payload.phone, payload.productInterest, payload.message,
+  ]);
+  const active = sending.get(draft);
+  if (active) return active;
+  const attempt = sendDraft(payload, draft).finally(() => sending.delete(draft));
+  sending.set(draft, attempt);
+  return attempt;
 }

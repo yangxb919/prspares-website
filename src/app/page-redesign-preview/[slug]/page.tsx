@@ -48,7 +48,7 @@ const categoryCards = [
     href: '/products/screens',
     image: '/images/home-redesign/category-screens.png',
     metric: '70+ models',
-    price: 'From $19',
+    price: 'On request',
     text: 'OEM, soft OLED, hard OLED and Incell LCD grades for iPhone and Samsung repairs.',
     items: ['iPhone 6-16 series', 'Samsung S/A/Z series', 'True Tone support'],
   },
@@ -57,7 +57,7 @@ const categoryCards = [
     href: '/products/batteries',
     image: '/images/home-redesign/category-batteries.png',
     metric: '45+ models',
-    price: 'From $5',
+    price: 'On request',
     text: 'Standard and high-capacity replacement batteries with compliant export packing.',
     items: ['iPhone batteries', 'Samsung batteries', 'UN38.3 support'],
   },
@@ -66,7 +66,7 @@ const categoryCards = [
     href: '/products/small-parts',
     image: '/images/home-redesign/category-small-parts.png',
     metric: '65+ items',
-    price: 'From $2',
+    price: 'On request',
     text: 'Cameras, charging ports, flex cables, speakers and internal components.',
     items: ['Camera modules', 'Charging ports', 'Back covers'],
   },
@@ -75,19 +75,19 @@ const categoryCards = [
     href: '/products/repair-tools',
     image: '/images/home-redesign/category-repair-tools.png',
     metric: '45+ tools',
-    price: 'From $3',
+    price: 'On request',
     text: 'Testing, programming, soldering and opening tools for repair benches.',
     items: ['Screen testers', 'Programmers', 'Soldering tools'],
   },
 ];
 
 const screenProducts = [
-  ['iPhone 16 Pro Max', 'Soft OLED', '$85', '120Hz / True Tone'],
-  ['iPhone 15 Pro Max', 'OEM Original', '$199', 'Super Retina XDR'],
-  ['iPhone 14 Pro Max', 'Incell LCD', '$29', 'Budget repair'],
-  ['Samsung S24 Ultra', 'OLED Assembly', '$189', 'With frame'],
-  ['Galaxy A54 / A53', 'AMOLED', '$29', 'Popular stock'],
-  ['iPhone 13 Pro Max', 'Hard OLED', '$42', 'IC transfer'],
+  ['iPhone 16 Pro Max', 'Soft OLED', 'On request', '120Hz / True Tone'],
+  ['iPhone 15 Pro Max', 'OEM Original', 'On request', 'Super Retina XDR'],
+  ['iPhone 14 Pro Max', 'Incell LCD', 'On request', 'Budget repair'],
+  ['Samsung S24 Ultra', 'OLED Assembly', 'On request', 'With frame'],
+  ['Galaxy A54 / A53', 'AMOLED', 'On request', 'Popular stock'],
+  ['iPhone 13 Pro Max', 'Hard OLED', 'On request', 'IC transfer'],
 ];
 
 const gradeRows = [
@@ -361,7 +361,7 @@ function ScreensPreview() {
           </div>
         </div>
       </PageHero>
-      <MetricStrip items={[['500+', 'screen SKUs', 'iPhone and Samsung focus'], ['5', 'quality grades', 'OEM to budget'], ['$19', 'starting price', 'Incell wholesale entry'], ['<1%', 'RMA target', 'Batch QC before shipping']]} />
+      <MetricStrip items={[['500+', 'screen SKUs', 'iPhone and Samsung focus'], ['5', 'quality grades', 'OEM to budget'], ['On request', 'starting price', 'Incell wholesale entry'], ['<1%', 'RMA target', 'Batch QC before shipping']]} />
 
       <section className="bg-white py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

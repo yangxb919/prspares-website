@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { createPublicClient } from '@/utils/supabase-public';
+import { getAdminActor } from '@/lib/admin/actor';
+import { getBrowserClient } from '@/lib/supabase/client';
 import Link from 'next/link';
 import SEOEditor from '@/components/admin/SEOEditor';
 
@@ -11,72 +12,50 @@ export default function ArticleSEOEdit() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<Awaited<ReturnType<typeof getAdminActor>>>(null);
   const [customSEOData, setCustomSEOData] = useState<any>(null);
   
   const router = useRouter();
   const { id } = router.query;
-  const supabase = createPublicClient();
 
   // 检查用户权限并加载文章
   useEffect(() => {
+    if (!router.isReady || typeof id !== 'string') return;
+    let active = true;
+    setLoading(true);
     const loadData = async () => {
-      try {
-        // 检查用户权限
-        const userRole = localStorage.getItem('userRole');
-        const userId = localStorage.getItem('userId');
-        
-        if (!userRole || !userId) {
-          router.push('/auth/signin');
-          return;
-        }
-
-        if (userRole !== 'admin' && userRole !== 'author') {
-          router.push('/admin/articles');
-          return;
-        }
-
-        setUser({ id: userId, role: userRole });
-
-        // 加载文章数据
-        if (id) {
-          const { data: articleData, error: articleError } = await supabase
-            .from('posts')
-            .select('*')
-            .eq('id', id)
-            .single();
-
-          if (articleError) throw articleError;
-
-          // 检查权限
-          if (articleData.author_id !== userId && userRole !== 'admin') {
-            setError('您没有权限编辑此文章的SEO设置');
-            return;
-          }
-
-          setArticle(articleData);
-        }
-      } catch (error: any) {
-        console.error('加载失败:', error);
-        setError('加载文章失败: ' + error.message);
-      } finally {
-        setLoading(false);
+      const actor = await getAdminActor();
+      if (!active) return;
+      if (!actor) {
+        void router.replace('/auth/signin');
+        return;
       }
+      let query = getBrowserClient().from('posts').select('*').eq('id', id);
+      if (actor.role === 'author') query = query.eq('author_id', actor.id);
+      const { data, error } = await query.single();
+      if (!active) return;
+      setError(error || !data ? '文章不存在或已无编辑权限' : null);
+      setUser(actor);
+      setArticle(data);
+      setCustomSEOData(null);
+      setLoading(false);
     };
-
-    if (router.isReady) {
-      loadData();
-    }
-  }, [router.isReady, id]);
+    void loadData();
+    return () => { active = false };
+  }, [router, router.isReady, id]);
 
   // 保存SEO设置
   const handleSaveSEO = async () => {
-    if (!customSEOData || !article) return;
+    if (!customSEOData || !article || String(article.id) !== id) return;
 
     setSaving(true);
     setError(null);
 
     try {
+      const actor = await getAdminActor();
+      if (!actor || actor.id !== user?.id || actor.role !== user.role) {
+        throw new Error('权限已变更，请重新登录');
+      }
       const updatedMeta = {
         ...article.meta,
         seo: customSEOData.seo,
@@ -86,15 +65,12 @@ export default function ArticleSEOEdit() {
         canonical: customSEOData.canonical
       };
 
-      const { error: updateError } = await supabase
-        .from('posts')
-        .update({ 
-          meta: updatedMeta,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', String(id || ''));
-
-      if (updateError) throw updateError;
+      let query = getBrowserClient().from('posts')
+        .update({ meta: updatedMeta, updated_at: new Date().toISOString() })
+        .eq('id', id);
+      if (actor.role === 'author') query = query.eq('author_id', actor.id);
+      const { data: saved, error: updateError } = await query.select('id').single();
+      if (updateError || !saved) throw new Error('未能确认保存成功，请刷新重试');
 
       // 更新本地状态
       setArticle((prev: any) => ({
@@ -104,7 +80,6 @@ export default function ArticleSEOEdit() {
 
       alert('SEO设置已保存！');
     } catch (error: any) {
-      console.error('保存失败:', error);
       setError('保存SEO设置失败: ' + error.message);
     } finally {
       setSaving(false);
@@ -135,7 +110,7 @@ export default function ArticleSEOEdit() {
     );
   }
 
-  if (!article) {
+  if (!article || !user || String(article.id) !== id) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-gray-800">文章不存在</div>

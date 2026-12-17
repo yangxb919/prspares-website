@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
+import { getAdminActor } from '@/lib/admin/actor'
+import { getBrowserClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 
 // Article type definition based on Supabase posts table
@@ -22,153 +23,69 @@ type Post = {
 export default function ArticleManagement() {
   const [loading, setLoading] = useState(true)
   const [posts, setPosts] = useState<Post[]>([])
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<Awaited<ReturnType<typeof getAdminActor>>>(null)
   const router = useRouter()
-  const supabase = createPublicClient()
 
   // Check user authentication status and permissions
   useEffect(() => {
-    const checkUser = async () => {
-      try {
-        // First check local storage
-        const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true'
-        const userRole = localStorage.getItem('userRole')
-        const userEmail = localStorage.getItem('userEmail')
-        
-        if (isLoggedIn && (userRole === 'admin' || userRole === 'author')) {
-          // Use local storage info to set user state first
-          setUser({
-            email: userEmail,
-            id: localStorage.getItem('userId')
-          })
-          fetchPostsWithLocalUser()
-          return
-        }
-        
-        // If no local storage info, try to get from Supabase
-        const { data } = await supabase.auth.getUser()
-        if (!data.user) {
-          router.push('/auth/signin')
-          return
-        }
-        
-        // Check if user has admin privileges
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', data.user.id)
-          .single()
-        
-        if (error || !profile || (profile.role !== 'admin' && profile.role !== 'author')) {
-          router.push('/')
-          return
-        }
-        
-        setUser(data.user)
-        fetchPosts(data.user)
-      } catch (error) {
-        console.error('Authentication check failed:', error)
-        router.push('/auth/signin')
+    let active = true
+    const load = async () => {
+      const actor = await getAdminActor()
+      if (!active) return
+      if (!actor) {
+        void router.replace('/auth/signin')
+        return
       }
+      let query = getBrowserClient().from('posts').select('*').order('created_at', { ascending: false })
+      if (actor.role === 'author') query = query.eq('author_id', actor.id)
+      const { data, error } = await query
+      if (!active) return
+      if (error) {
+        alert('Failed to fetch articles.')
+        void router.replace('/admin')
+        return
+      }
+      setUser(actor)
+      setPosts(data as Post[])
+      setLoading(false)
     }
-    
-    checkUser()
-  }, [])
+    void load()
+    return () => { active = false }
+  }, [router])
 
-  // Fetch posts using local user info
-  const fetchPostsWithLocalUser = async () => {
-    const userRole = localStorage.getItem('userRole')
-    const userId = localStorage.getItem('userId')
-
-    console.log('🔍 Fetching posts with local user:', { userRole, userId })
-
-    setLoading(true)
-
-    // 🔧 修改：所有用户都可以看到所有文章
-    let query = supabase.from('posts').select('*').order('created_at', { ascending: false })
-
-    console.log('👑 Fetching all posts (权限已修改：所有用户都可以看到所有文章)')
-
-    const { data, error } = await query
-
-    if (error) {
-      console.error('❌ Failed to fetch articles:', error)
-      alert(`Failed to fetch articles: ${error.message}`)
-    } else {
-      console.log('✅ Fetched posts:', data)
-      console.log('📊 Number of posts:', data?.length || 0)
-      setPosts((data as any) || [])
-    }
-    setLoading(false)
-  }
-
-  // Fetch article list
-  const fetchPosts = async (currentUser?: any) => {
-    const targetUser = currentUser || user
-    if (!targetUser) {
-      console.log('⚠️ No target user, skipping fetch')
-      return
-    }
-
-    console.log('🔍 Fetching posts with user:', targetUser)
-
-    setLoading(true)
-
-    // 🔧 修改：所有用户都可以看到所有文章
-    let query = supabase.from('posts').select('*').order('created_at', { ascending: false })
-
-    console.log('👑 Fetching all posts (权限已修改：所有用户都可以看到所有文章)')
-
-    const { data, error } = await query
-
-    if (error) {
-      console.error('❌ Failed to fetch articles:', error)
-      alert(`Failed to fetch articles: ${error.message}`)
-    } else {
-      console.log('✅ Fetched posts:', data)
-      console.log('📊 Number of posts:', data?.length || 0)
-      setPosts((data as any) || [])
-    }
-    setLoading(false)
-  }
-
-  // Delete article
   const deletePost = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this article? This action cannot be undone.')) {
+    if (!confirm('Are you sure you want to delete this article? This action cannot be undone.')) return
+    const actor = await getAdminActor()
+    if (!actor || actor.id !== user?.id || actor.role !== user.role) {
+      void router.replace('/auth/signin')
       return
     }
-
-    const { error } = await supabase
-      .from('posts')
-      .delete()
-      .eq('id', id)
-    
-    if (error) {
-      alert(`Failed to delete article: ${error.message}`)
-    } else {
-      // Refresh article list
-      fetchPosts()
+    let query = getBrowserClient().from('posts').delete().eq('id', id)
+    if (actor.role === 'author') query = query.eq('author_id', actor.id)
+    const { data, error } = await query.select('id').single()
+    if (error || !data) {
+      alert('Failed to delete article. Check your permissions and refresh.')
+      return
     }
+    setPosts(rows => rows.filter(row => row.id !== id))
   }
 
-  // Update article status (publish/draft)
-  const updatePostStatus = async (id: string, newStatus: 'draft' | 'publish' | 'private') => {
-    const { error } = await supabase
-      .from('posts')
-      .update({
-        status: newStatus,
-        ...(newStatus === 'publish' ? { published_at: new Date().toISOString() } : {})
-      })
-      .eq('id', id)
-    
-    if (error) {
-      alert(`Failed to update status: ${error.message}`)
-    } else {
-      // Refresh article list
-      fetchPosts()
+  const updatePostStatus = async (id: string, newStatus: Post['status']) => {
+    const actor = await getAdminActor()
+    if (!actor || actor.id !== user?.id || actor.role !== user.role) {
+      void router.replace('/auth/signin')
+      return
     }
+    const changes = { status: newStatus, ...(newStatus === 'publish' ? { published_at: new Date().toISOString() } : {}) }
+    let query = getBrowserClient().from('posts').update(changes).eq('id', id)
+    if (actor.role === 'author') query = query.eq('author_id', actor.id)
+    const { data, error } = await query.select('*').single()
+    if (error || !data) {
+      alert('Failed to update status. Check your permissions and refresh.')
+      return
+    }
+    setPosts(rows => rows.map(row => row.id === id ? data as Post : row))
   }
-
   // Format date
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Not published'
@@ -240,7 +157,7 @@ export default function ArticleManagement() {
               </div>
               <button 
                 onClick={async () => {
-                  await supabase.auth.signOut()
+                  await getBrowserClient().auth.signOut()
                   router.push('/auth/signin')
                 }}
                 className="bg-white/50 hover:bg-white/70 text-gray-900 px-4 py-2 rounded-lg font-medium transition-all duration-200 border border-white/30 hover:scale-105"

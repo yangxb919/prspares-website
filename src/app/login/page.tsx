@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import "../superdesign.css";
+import s from "../account.module.css";
 
 function LoginClientInner() {
   const search = useSearchParams();
@@ -88,28 +88,28 @@ function LoginClientInner() {
   }, [email]);
 
   return (
-    <div className="flex items-center justify-center min-h-[70vh]">
-      <div className="login-card w-full max-w-md p-8 space-y-6">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold tracking-tight">Welcome Back</h1>
-          <p className="text-gray-400 mt-2">Sign in to view product pricing</p>
+    <main className={s.account}>
+      <div className={s.panel}>
+        <div>
+          <div className={s.eyebrow}>Wholesale account</div>
+          <h1>Welcome back</h1>
+          <p>Sign in to view product pricing</p>
         </div>
         {info && (
-          <div role="status" className="text-sm text-green-400" aria-live="polite">{info}</div>
+          <div role="status" aria-live="polite">{info}</div>
         )}
         {error && (
-          <div role="alert" className="text-sm text-red-400">{error}</div>
+          <div role="alert">{error}</div>
         )}
-        <form className="space-y-6" onSubmit={handleSubmit} aria-label="Login form">
+        <form onSubmit={handleSubmit} aria-label="Login form">
           <div>
-            <label htmlFor="email" className="text-sm font-medium text-gray-300">Email address</label>
+            <label htmlFor="email">Email address</label>
             <input
               type="email"
               id="email"
               name="email"
               required
               autoComplete="email"
-              className="form-input w-full px-4 py-3 mt-2"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -117,8 +117,8 @@ function LoginClientInner() {
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <label htmlFor="password" className="text-sm font-medium text-gray-300">Password</label>
-              <Link href="/forgot-password" className="text-sm text-[#00B140] hover:text-[#008631] underline">
+              <label htmlFor="password">Password</label>
+              <Link href="/forgot-password" className="underline underline-offset-2">
                 Forgot password?
               </Link>
             </div>
@@ -128,14 +128,13 @@ function LoginClientInner() {
               name="password"
               required
               autoComplete="current-password"
-              className="form-input w-full px-4 py-3 mt-2"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
           <div>
-            <button type="submit" className="btn-primary w-full py-3 font-semibold" disabled={loading}>
+            <button type="submit" className={s.primary} disabled={loading}>
               {loading ? "Signing in..." : "Login"}
             </button>
           </div>
@@ -150,18 +149,18 @@ function LoginClientInner() {
             </button>
           </div>
         </form>
-        <p className="text-sm text-center text-gray-400">
+        <p className="text-center text-sm">
           No account? <Link href="/register" className="underline">Create one</Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }
 
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="flex items-center justify-center min-h-[70vh]"><div className="text-gray-400">Loading...</div></div>}>
+    <Suspense fallback={<main className={s.pending} role="status">Loading...</main>}>
       <LoginClientInner />
     </Suspense>
   );

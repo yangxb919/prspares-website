@@ -17,7 +17,7 @@ export default function ForgotPassword() {
         const client = createPublicClient()
         setSupabase(client)
       } catch (error) {
-        console.error('Failed to initialize Supabase:', error)
+
         setError('Failed to initialize authentication system')
       }
     }
@@ -41,8 +41,7 @@ export default function ForgotPassword() {
         ? window.location.origin 
         : process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 
-      console.log('Sending password reset email to:', email)
-      console.log('Redirect URL:', `${origin}/auth/reset-password`)
+
 
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${origin}/auth/reset-password`,
@@ -50,10 +49,9 @@ export default function ForgotPassword() {
 
       if (error) throw error
 
-      console.log('Password reset email sent successfully')
       setSuccess(true)
     } catch (error: any) {
-      console.error('Failed to send reset email:', error)
+
       setError(error.message || 'Failed to send reset email. Please try again.')
     } finally {
       setLoading(false)

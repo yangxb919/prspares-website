@@ -1,7 +1,7 @@
 // 批量SEO优化API - 为现有文章批量生成SEO数据
 
-import { NextRequest, NextResponse } from 'next/server';
-import { createPublicClient } from '@/utils/supabase-public';
+import { NextRequest } from 'next/server';
+import { authorizeAdminRequest } from '@/lib/admin/server';
 import { batchGenerateSEO } from '@/utils/auto-seo-generator';
 
 // 定义Post类型
@@ -15,8 +15,10 @@ interface Post {
 }
 
 export async function POST(request: NextRequest) {
+  const access = await authorizeAdminRequest(request);
+  if ('denied' in access) return access.denied;
   try {
-    const supabase = createPublicClient();
+    const supabase = access.client;
     
     // 获取所有已发布的文章（没有SEO数据的）
     const { data: postsData, error: fetchError } = await supabase
@@ -26,15 +28,15 @@ export async function POST(request: NextRequest) {
       .is('meta->seo', null);
 
     if (fetchError) {
-      console.error('Failed to fetch posts:', fetchError);
-      return NextResponse.json(
+
+      return access.respond(
         { error: 'Failed to fetch posts' },
-        { status: 500 }
+        500
       );
     }
 
     if (!postsData || postsData.length === 0) {
-      return NextResponse.json({
+      return access.respond({
         success: true,
         message: 'No posts need SEO optimization',
         processed: 0
@@ -66,11 +68,12 @@ export async function POST(request: NextRequest) {
       const { error } = await (supabase
         .from('posts') as any)
         .update({ meta: updatedMeta })
-        .eq('id', id);
+        .eq('id', id)
+        .select('id').single();
 
       if (error) {
-        console.error(`Failed to update post ${id}:`, error);
-        return { id, success: false, error: error.message };
+
+        return { id, success: false, error: 'Update failed' };
       }
 
       return { id, success: true };
@@ -80,7 +83,7 @@ export async function POST(request: NextRequest) {
     const successful = updateResults.filter(r => r?.success).length;
     const failed = updateResults.filter(r => r && !r.success);
 
-    return NextResponse.json({
+    return access.respond({
       success: true,
       message: `Processed ${posts.length} posts`,
       results: {
@@ -92,18 +95,20 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Batch SEO optimization error:', error);
-    return NextResponse.json(
+
+    return access.respond(
       { error: 'Failed to perform batch SEO optimization' },
-      { status: 500 }
+      500
     );
   }
 }
 
 // 获取需要SEO优化的文章统计
 export async function GET(request: NextRequest) {
+  const access = await authorizeAdminRequest(request);
+  if ('denied' in access) return access.denied;
   try {
-    const supabase = createPublicClient();
+    const supabase = access.client;
     
     // 统计需要SEO优化的文章
     const { count: needsOptimization } = await supabase
@@ -125,7 +130,7 @@ export async function GET(request: NextRequest) {
       .select('*', { count: 'exact', head: true })
       .eq('status', 'publish');
 
-    return NextResponse.json({
+    return access.respond({
       success: true,
       stats: {
         total: total || 0,
@@ -136,10 +141,10 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('SEO stats error:', error);
-    return NextResponse.json(
+
+    return access.respond(
       { error: 'Failed to get SEO statistics' },
-      { status: 500 }
+      500
     );
   }
 }

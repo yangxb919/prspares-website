@@ -1,9 +1,16 @@
 'use client';
 
 import { useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import Header from './Header';
+import Image from 'next/image';
+import Link from 'next/link';
+import { StoreHeader } from '@/app/StoreNavigation';
+import home from '@/app/home-catalog.module.css';
+import { productMenuCategories } from '@/data/product-taxonomy';
 import Footer from './Footer';
+
+const Header = dynamic(() => import('./Header'));
 
 // 东南亚落地页（/id/*、/th/*）自带完整版式，不套全站页头页脚。
 //
@@ -19,11 +26,23 @@ const NO_CHROME_PREFIXES = ['/id/', '/th/'];
 
 function hideChrome(pathname: string | null): boolean {
   const p = pathname || '/';
-  return NO_CHROME_PREFIXES.some((prefix) => p.startsWith(prefix));
+  return p === '/about' || p === '/contact' || p === '/wholesale-inquiry' || NO_CHROME_PREFIXES.some((prefix) => p.startsWith(prefix));
 }
 
 export function SiteHeader() {
-  return hideChrome(usePathname()) ? null : <Header />;
+  const pathname = usePathname();
+  if (pathname === '/' || pathname === '/products' || pathname?.startsWith('/products/') || hideChrome(pathname)) return null;
+  if (!pathname || !/^\/(faq|warranty-and-rma|thank-you|privacy-policy|blog|news|industry-insights|login|register|forgot-password|reset-password|logout|pricing)(\/|$)/.test(pathname)) {
+    return <Header />;
+  }
+  return (
+    <div className={home.home} id="top">
+      <StoreHeader families={productMenuCategories.map(({ name, path, icon }) => ({ name, href: path, icon }))}
+        logo={<Link href="/" className={home.logo} aria-label="PRSPARES home">
+          <Image src="/hero/prspares-wordmark.webp" alt="PRSPARES" width={460} height={131} unoptimized loading="eager" />
+        </Link>} />
+    </div>
+  );
 }
 
 export function SiteFooter() {

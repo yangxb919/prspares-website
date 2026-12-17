@@ -1,0 +1,159 @@
+.warranty {
+  --space: clamp(50px, 4.4vw, 78px);
+  --muted: #43514a;
+  line-height: 1.5;
+}
+.warranty section h2 { font-size: clamp(32px, 2.75vw, 46px); font-weight: 550; letter-spacing: -.044em; line-height: 1.11; text-wrap: balance; }
+.warranty h3 { font-size: clamp(21px, 1.6vw, 26px); line-height: 1.25; font-weight: 550; letter-spacing: -.028em; }
+.warranty p { color: var(--muted); font-size: clamp(16px, 1.15vw, 18px); line-height: 1.55; letter-spacing: -.009em; text-wrap: pretty; }
+.warranty summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-block: 22px;
+  font-size: clamp(18px, 1.37vw, 23px);
+  font-weight: 550;
+  line-height: 1.35;
+  letter-spacing: -.023em;
+}
+.warranty summary::-webkit-details-marker { display: none; }
+.warranty summary:hover, .warranty details[open] summary { color: var(--green); }
+.warranty summary svg { width: 22px; height: 22px; }
+.warranty .actions { margin-bottom: 0; flex-wrap: wrap; row-gap: 0; line-height: 1.25; }
+.hero { overflow: hidden; background: var(--black); color: white; }
+.stage { position: relative; }
+.scene {
+  position: absolute;
+  inset: 0 auto 0 43%;
+  width: calc(57% + (100vw - 100%) / 2);
+  max-width: 1140px;
+  mask-image: linear-gradient(90deg, transparent, #000 46%);
+}
+.scene img { object-fit: cover; object-position: 54% 38%; filter: saturate(.72) brightness(.8); }
+.intro { position: relative; padding-block: clamp(52px, 4.15vw, 74px); }
+.intro > div:first-child, .intro h1 span { color: var(--accent); }
+.intro h1 { margin: 20px 0 17px; font-size: clamp(52px, 4.8vw, 78px); font-weight: 500; letter-spacing: -.049em; line-height: 1.04; }
+.intro p { max-width: 26em; color: #c8d1cc; font-size: clamp(16px, 1.23vw, 19px); }
+.intro .actions { margin-top: 28px; }
+.deadlines { background: #f4f7f5; border-bottom: 1px solid var(--rule); }
+.deadlines dl { display: grid; grid-template-columns: repeat(3, 1fr); padding-block: clamp(25px, 2vw, 38px); }
+.deadlines dl > div { padding-right: 9%; }
+.deadlines dl > div + div { border-left: 1px solid #d0d9d3; padding-left: 10%; }
+.deadlines dl > div:last-child { padding-right: 0; }
+.deadlines dt { font-size: clamp(25px, 2vw, 35px); font-weight: 550; letter-spacing: -.035em; line-height: 1.15; color: var(--green); }
+.deadlines dd { font-size: clamp(15px, 1.1vw, 17px); line-height: 1.38; margin-top: 8px; color: var(--muted); max-width: 21em; letter-spacing: -.01em; text-wrap: balance; }
+
+.coverage, .inspection, .claim, .questions { padding-block: var(--space); }
+.coverage > p { max-width: 44em; margin-top: 14px; }
+.comparison { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(36px, 6vw, 110px); margin: 32px 0 28px; }
+.comparison h3 { border-bottom: 1px solid var(--rule); padding-bottom: 13px; margin-bottom: 16px; }
+.comparison li { display: flex; gap: 11px; margin-block: 11px; font-size: clamp(15px, 1.1vw, 17px); color: #29372f; letter-spacing: -.008em; }
+.comparison li svg { width: 18px; height: 18px; stroke-width: 2.1; margin-top: 2px; color: var(--green); }
+.comparison div + div svg { color: #914538; }
+.models { background: #f3f7f4; border-radius: 7px; padding: 0 clamp(18px, 1.8vw, 36px); }
+.models[open] summary svg { transform: rotate(180deg); }
+.models p { max-width: 51em; }
+.models table { width: 100%; margin-block: 19px 6px; text-align: left; font-size: 15px; }
+.models tr { border-bottom: 1px solid var(--rule); }
+.models thead { border-top: 1px solid var(--rule); }
+.models th, .models td { padding: 10px 0; }
+.models th { font-weight: 550; }
+.models tr > :last-child { text-align: right; }
+.models a, .claim a, .quote a + a, .quote h2 span { color: var(--green); }
+.models a { margin-bottom: 8px; }
+.models a:hover, .claim a:hover, .quote a + a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.claim, .quote { background: #f3f7f4; border-block: 1px solid var(--rule); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(40px, 6vw, 105px); }
+.claim a { margin-top: 9px; }
+.claim li { display: flex; gap: 20px; }
+.claim li + li { border-top: 1px solid #d3ddd6; padding-top: 25px; margin-top: 25px; }
+.claim li span { color: var(--green); font: 500 14px/1 var(--mono); margin-top: 7px; }
+.claim p { margin-top: 9px; }
+.photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 2vw, 32px); margin-top: 27px; }
+.photos img { object-fit: cover; width: 100%; aspect-ratio: 1.72; border-radius: 6px; }
+.photos figcaption { margin-top: 14px; font-size: clamp(17px, 1.25vw, 21px); font-weight: 500; max-width: 22em; line-height: 1.38; letter-spacing: -.022em; text-wrap: pretty; }
+.questions { border-top: 1px solid var(--rule); }
+.questions details { border-bottom: 1px solid var(--rule); }
+.questions details:first-child summary { padding-top: 6px; }
+.questions details[open] svg path:last-child { display: none; }
+.questions p { margin: -6px 42px 22px 0; }
+.quote { padding-block: clamp(36px, 3.4vw, 62px); }
+.quote > div { display: flex; justify-content: space-between; align-items: center; gap: 30px; }
+.warranty .quote h2 { font-size: clamp(30px, 2.38vw, 40px); }
+.quote p { margin-top: 10px; }
+.quote .actions { flex: none; }
+
+@media (min-width: 1980px) {
+  .scene { mask-image: linear-gradient(90deg, transparent, #000 39%, #000 74%, transparent); }
+}
+@media (max-width: 980px) {
+  .warranty { --space: 42px; }
+  .intro { padding-block: 40px 46px; }
+  .intro h1 { font-size: clamp(43px, 5.6vw, 54px); }
+  .intro p { max-width: 23em; }
+  .scene { left: 40%; width: 66%; mask-image: linear-gradient(90deg, transparent, #000 65%); }
+  .deadlines dl > div { padding-right: 7%; }
+  .deadlines dl > div + div { padding-left: 8%; }
+  .deadlines dd { font-size: 14px; }
+  .warranty section h2 { font-size: 30px; }
+  .warranty p:not(.intro p) { font-size: 15px; }
+  .comparison { gap: 28px; margin-block: 25px; }
+  .comparison li { line-height: 1.46; gap: 8px; }
+  .split { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px; }
+  .claim li { gap: 14px; }
+  .photos { gap: 16px; }
+  .photos img { aspect-ratio: 1.35; }
+  .photos figcaption { font-size: 16px; }
+  .quote > div { flex-direction: column; align-items: flex-start; gap: 20px; }
+}
+@media (max-width: 740px) {
+  .warranty { --space: 33px; }
+  .intro { padding-block: 35px 37px; }
+  .intro h1 { font-size: clamp(31px, 8.9vw, 44px); margin-block: 14px; }
+  .intro > div:first-child { font-size: 10px; }
+  .scene { left: 13%; width: 94%; mask-image: linear-gradient(90deg, transparent, #000a); }
+  .scene img { object-position: 45% center; filter: saturate(.68) brightness(.52); }
+  .intro p { color: #e0e8e3; font-size: 15px; }
+  .intro .actions { margin-top: 21px; }
+  .warranty .actions a { font-size: 14px; }
+  .deadlines dl { grid-template-columns: 1fr; padding: 6px 0; }
+  .deadlines dl > div, .deadlines dl > div + div { display: grid; grid-template-columns: minmax(104px, 31%) 1fr; align-items: center; gap: 15px; padding: 14px 0; border: none; }
+  .deadlines dl > div + div { border-top: 1px solid var(--rule); }
+  .deadlines dt { font-size: 21px; }
+  .deadlines dd { max-width: none; margin-top: 0; text-wrap: pretty; }
+  .warranty section h2, .warranty .quote h2 { font-size: 27px; }
+  .warranty h3 { font-size: 19px; }
+  .comparison, .split { grid-template-columns: 1fr; gap: 24px; }
+  .comparison h3 { padding-bottom: 10px; margin-bottom: 12px; }
+  .comparison li { margin-block: 9px; }
+  .comparison li:last-child { margin-bottom: 0; }
+  .warranty summary { font-size: 17px; padding-block: 18px; gap: 12px; }
+  .models { padding-inline: 14px; }
+  .models table { font-size: 14px; }
+  .models tr > :not(:last-child) { padding-right: 7px; }
+  .models tr > :last-child { white-space: nowrap; }
+  .claim { padding-bottom: 39px; }
+  .claim .split { gap: 12px; }
+  .claim a { margin-top: 1px; }
+  .claim li + li { margin-top: 19px; padding-top: 19px; }
+  .claim p { margin-top: 6px; }
+  .photos { grid-template-columns: 1fr; gap: 24px; margin-top: 20px; }
+  .photos img { aspect-ratio: 1.9; }
+  .photos figcaption { margin-top: 10px; max-width: none; }
+  .questions { gap: 16px; }
+  .questions p { margin-right: 0; }
+  .quote { padding-block: 30px; }
+}
+@media (max-width: 416px) {
+  .warranty .actions { column-gap: 14px; }
+  .warranty .actions a { font-size: 13px; gap: 6px; }
+  .warranty .actions a:first-child { padding-inline: 12px; }
+  .deadlines dl > div, .deadlines dl > div + div { grid-template-columns: 91px 1fr; gap: 12px; }
+  .deadlines dt { font-size: 19px; }
+  .deadlines dd { font-size: 13px; }
+  .models table { font-size: 13px; }
+}

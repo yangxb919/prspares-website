@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { createPublicClient } from '@/utils/supabase-public';
+import { getBrowserClient } from '@/lib/supabase/client'
+import { getAdminActor } from '@/lib/admin/actor';
 import Link from 'next/link';
 import { convertToProduct, convertToProducts, convertToPost, convertToPosts, convertToContactSubmissions, convertToNewsletterSubscriptions, convertToPostSEOInfos, safeString, safeNumber } from '@/utils/type-converters';
 
@@ -38,25 +39,17 @@ export default function SEOManagement() {
   const [filter, setFilter] = useState<'all' | 'optimized' | 'needs-optimization'>('all');
   
   const router = useRouter();
-  const supabase = createPublicClient();
+  const supabase = getBrowserClient();
 
   // 检查用户权限
   useEffect(() => {
     const checkUser = async () => {
-      const userRole = localStorage.getItem('userRole');
-      const userId = localStorage.getItem('userId');
-
-      if (!userRole || !userId) {
-        router.push('/auth/signin');
+      const actor = await getAdminActor();
+      if (actor?.role !== 'admin') {
+        router.replace(actor ? '/admin' : '/auth/signin');
         return;
       }
-
-      if (userRole !== 'admin' && userRole !== 'author') {
-        router.push('/admin/articles');
-        return;
-      }
-
-      setUser({ id: userId, role: userRole });
+      setUser(actor);
     };
 
     checkUser();
@@ -72,12 +65,16 @@ export default function SEOManagement() {
         setStats(data.stats);
       }
     } catch (error) {
-      console.error('Failed to fetch SEO stats:', error);
+      console.error('Failed to fetch SEO stats');
     }
   };
 
   // 获取文章列表
   const fetchPosts = async () => {
+    if ((await getAdminActor())?.role !== 'admin') {
+      router.replace('/auth/signin');
+      return;
+    }
     try {
       let query = supabase
         .from('posts')
@@ -94,13 +91,13 @@ export default function SEOManagement() {
       const { data, error } = await query;
 
       if (error) {
-        console.error('Failed to fetch posts:', error);
+        console.error('Failed to fetch posts');
         return;
       }
 
       setPosts((data as any) || []);
     } catch (error) {
-      console.error('Failed to fetch posts:', error);
+      console.error('Failed to fetch posts');
     }
   };
 
@@ -132,7 +129,7 @@ export default function SEOManagement() {
         alert('批量优化失败：' + data.error);
       }
     } catch (error) {
-      console.error('Batch optimization error:', error);
+      console.error('Batch optimization error');
       alert('批量优化失败');
     } finally {
       setBatchOptimizing(false);

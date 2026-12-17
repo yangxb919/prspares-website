@@ -21,7 +21,6 @@ export default function ResetPassword() {
 
     const { type, token } = router.query
 
-    console.log('Reset password page loaded with params:', { type, token: token ? 'present' : 'missing' })
 
     // 验证是否是密码重置链接
     if (type === 'recovery' && token) {
@@ -36,7 +35,7 @@ export default function ResetPassword() {
   // 验证 token 并建立会话
   const verifyToken = async (token: string) => {
     try {
-      console.log('Verifying token and establishing session...')
+
 
       // 使用 token 验证并建立会话
       const { data, error } = await supabase.auth.verifyOtp({
@@ -45,18 +44,17 @@ export default function ResetPassword() {
       })
 
       if (error) {
-        console.error('Token verification error:', error)
+
         setError('Invalid or expired password reset link. Please request a new one.')
         setValidToken(false)
         setChecking(false)
         return
       }
 
-      console.log('Token verified successfully, session established:', data)
       setValidToken(true)
       setChecking(false)
     } catch (error: any) {
-      console.error('Unexpected error during token verification:', error)
+
       setError('Failed to verify reset link. Please try again.')
       setValidToken(false)
       setChecking(false)
@@ -81,7 +79,7 @@ export default function ResetPassword() {
     setLoading(true)
 
     try {
-      console.log('Attempting to update password...')
+
 
       // 更新密码
       const { data, error } = await supabase.auth.updateUser({
@@ -89,11 +87,10 @@ export default function ResetPassword() {
       })
 
       if (error) {
-        console.error('Password update error:', error)
+
         throw error
       }
 
-      console.log('Password updated successfully:', data)
 
       setSuccess(true)
 
@@ -103,7 +100,7 @@ export default function ResetPassword() {
       }, 3000)
 
     } catch (error: any) {
-      console.error('Password reset error:', error)
+
       setError(error.message || 'Failed to reset password. Please try again.')
     } finally {
       setLoading(false)

@@ -11,6 +11,14 @@ export interface RfqEmailInput {
   pageUrl?: string;
   ip?: string;
   submittedAt?: string;
+  requestId?: string;
+}
+
+export class RfqDeliveryUnknownError extends Error {
+  constructor() {
+    super('SMTP acceptance could not be confirmed after DATA');
+    this.name = 'RfqDeliveryUnknownError';
+  }
 }
 
 interface SmtpResponse {
@@ -48,8 +56,8 @@ class SmtpResponseReader {
       this.buffer = this.buffer.slice(delimiterIndex + 2);
       if (line) {
         this.currentLines.push(line);
-        const match = /^(\d{3})([ -])/.exec(line);
-        if (match && match[2] === ' ') {
+        const match = /^(\d{3})(?: |$)/.exec(line);
+        if (match) {
           const response: SmtpResponse = {
             code: Number(match[1]),
             lines: [...this.currentLines],
@@ -272,13 +280,25 @@ async function sendMailWithSmtp(params: {
           .join('\r\n')
           .replace(/^\./gm, '..');
 
-        secureSocket.write(`${emailMessage}\r\n.\r\n`);
-        const dataResponse = await secureReader.nextResponse();
-        if (dataResponse.code !== 250) {
+        let dataResponse: SmtpResponse;
+        try {
+          secureSocket.write(`${emailMessage}\r\n.\r\n`);
+          dataResponse = await secureReader.nextResponse();
+        } catch {
+          throw new RfqDeliveryUnknownError();
+        }
+        if (dataResponse.code >= 400 && dataResponse.code < 600) {
           throw new Error(`Message body rejected (${dataResponse.code}): ${dataResponse.lines.join(' | ')}`);
         }
-        await sendCommand(secureSocket, secureReader, 'QUIT', [221], 'QUIT');
-        secureSocket.end();
+        if (dataResponse.code !== 250) throw new RfqDeliveryUnknownError();
+
+        // DATA was accepted. A disconnect during QUIT must never trigger a resend.
+        try {
+          await sendCommand(secureSocket, secureReader, 'QUIT', [221], 'QUIT');
+          secureSocket.end();
+        } catch {
+          secureSocket.destroy();
+        }
       } finally {
         secureReader.dispose();
       }
@@ -307,7 +327,7 @@ export async function sendRfqEmail(input: RfqEmailInput): Promise<void> {
     throw new Error('SMTP is not fully configured (need SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS).');
   }
 
-  const payload: Required<Omit<RfqEmailInput, 'company' | 'phone' | 'productInterest' | 'pageUrl' | 'ip' | 'submittedAt'>> & RfqEmailInput = {
+  const payload: RfqEmailInput = {
     name: input.name,
     email: input.email,
     company: input.company || '',
@@ -321,6 +341,7 @@ export async function sendRfqEmail(input: RfqEmailInput): Promise<void> {
 
   const emailBody = [
     'New RFQ Submission',
+    ...(input.requestId ? [`requestId: ${sanitizeHeaderValue(input.requestId)}`] : []),
     '',
     `name: ${payload.name}`,
     `email: ${payload.email}`,

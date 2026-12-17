@@ -7,8 +7,9 @@ import { batteriesBuyingFaqs } from '@/data/category-buying-faqs';
 export default function BatteriesPage() {
   return (
     <>
-      <CatalogCategoryPage data={productCategoryPages.batteries} />
-      <WholesaleBatteryTable />
+      <CatalogCategoryPage data={productCategoryPages.batteries}>
+        <WholesaleBatteryTable />
+      </CatalogCategoryPage>
       <BuyingQuestions title="Battery buying questions" faqs={batteriesBuyingFaqs()} />
     </>
   );

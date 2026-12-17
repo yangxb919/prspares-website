@@ -20,11 +20,11 @@ export const B2B_FACTS: B2BFact[] = [
     // 含屏幕的混单整单满 10 件即可；单品类单独下单：屏 10 / 电池 20 / 小件 20 / 工具 5；不再写「试单 5 件」。
     // 全站博客已按此口径回扫（见 changelogs/2026-09-10.md）——改这里必须同步跑 Analytics/scripts/_scan_moq.mjs 扫博客。
     value:
-      'No single-model MOQ. A mixed order that includes screens qualifies once it totals 10 pcs across models, grades and categories, and the published 10+ tier price applies to every line. Ordered on their own, screens start at 10 pcs, batteries and small parts at 20 pcs, repair tools at 5 pcs. Freight is quoted separately.',
+      'No single-model MOQ. A mixed order that includes screens qualifies once it totals 10 pcs across models, grades and categories, and the 10+ tier applies to every line. Ordered on their own, screens start at 10 pcs, batteries and small parts at 20 pcs, repair tools at 5 pcs. Freight is quoted separately.',
   },
   {
     label: 'Pricing structure',
-    value: 'Published tiered wholesale pricing at 10+ / 50+ / 200+ units, by model and grade — no login wall, no quote games.',
+    value: 'Selected models show 10+ / 50+ / 200+ unit prices. Request a quote for other models and grades.',
   },
   {
     label: 'Quote response',
@@ -52,6 +52,6 @@ export const B2B_FACTS: B2BFact[] = [
   },
   {
     label: 'Screen grades',
-    value: 'Four published grades — Original, Soft OLED, Hard OLED, Incell — each SKU grade-labeled with live prices.',
+    value: 'Four published grades — Original, Soft OLED, Hard OLED, Incell — each SKU labeled by grade with selected prices.',
   },
 ];

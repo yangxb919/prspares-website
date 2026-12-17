@@ -1,10 +1,31 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/router'
+import { getAdminActor } from '@/lib/admin/actor'
 import AdminLayout from '@/components/AdminLayout'
 
 export default function ImageHelperPage() {
   const [imageUrls, setImageUrls] = useState<string[]>([])
   const [newUrl, setNewUrl] = useState('')
+  const router = useRouter()
+  const [user, setUser] = useState<Awaited<ReturnType<typeof getAdminActor>>>(null)
 
+  useEffect(() => {
+    const checkUser = async () => {
+      const actor = await getAdminActor()
+      if (!actor) {
+        void router.replace('/auth/signin')
+        return
+      }
+      if (actor.role !== 'admin') {
+        void router.replace('/admin/products')
+        return
+      }
+      setUser(actor)
+    }
+    void checkUser()
+  }, [router])
+
+  if (!user) return null
   // 添加图片URL
   const addImageUrl = () => {
     if (newUrl.trim() && newUrl.startsWith('http')) {

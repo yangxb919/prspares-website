@@ -72,45 +72,46 @@ export default function ScreensPage() {
     <>
       <JsonLd data={breadcrumbSchema} />
       <JsonLd data={faqSchema} />
-      <CatalogCategoryPage data={productCategoryPages.screens} />
-      <WholesaleScreenTable />
+      <CatalogCategoryPage data={productCategoryPages.screens}>
+        <WholesaleScreenTable />
+      </CatalogCategoryPage>
       <BuyingQuestions title="iPhone screen buying questions" faqs={buyingFaqs} />
-      <section className="bg-[#f5f3ee] py-14 md:py-20">
+      <section className="bg-[#f4f6f4] py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-black text-[#18212c] md:text-3xl">iPhone screen grades at a glance</h2>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-[#52606d]">
+          <h2 className="text-2xl font-semibold text-[#101816] md:text-3xl">iPhone screen grades at a glance</h2>
+          <p className="mt-4 max-w-3xl text-base leading-7 text-[#54645b]">
             Every SKU in the price list above is labeled with one of four grades. This matrix shows what each
             grade means in practice — panel type, display quality, True Tone and Face ID behaviour, plus the
-            live wholesale price range computed from the current catalog.
+            selected wholesale prices and quote options.
           </p>
           <div className="mt-8">
             <ScreenGradeTable />
           </div>
-          <p className="mt-4 text-sm leading-6 text-[#52606d]">
+          <p className="mt-4 text-sm leading-6 text-[#54645b]">
             Need the full buying guide with per-model comparisons and FAQ?{' '}
-            <Link href="/products/screens-grade-guide" className="font-bold text-[#0b6b45] hover:text-[#ff8a2a]">
+            <Link href="/products/screens-grade-guide" className="font-bold text-[#116b44] hover:text-[#116b44]">
               Read the iPhone Screen Grade Guide →
             </Link>
           </p>
           {/* Sourcing hubs. This category page is one of the strongest internal link
               sources on the site; before 2026-08-28 neither hub had a link from it. */}
-          <p className="mt-3 text-sm leading-6 text-[#52606d]">
+          <p className="mt-3 text-sm leading-6 text-[#54645b]">
             First order from China?{' '}
             <Link
               href="/blog/moq-sample-orders-lead-time-wholesale"
-              className="font-bold text-[#0b6b45] hover:text-[#ff8a2a]"
+              className="font-bold text-[#116b44] hover:text-[#116b44]"
             >
               MOQ, samples and lead time
             </Link>{' '}
             covers order minimums and realistic timing, and{' '}
             <Link
               href="/blog/top-10-phone-parts-suppliers-in-china"
-              className="font-bold text-[#0b6b45] hover:text-[#ff8a2a]"
+              className="font-bold text-[#116b44] hover:text-[#116b44]"
             >
               the ten China supplier channel types
             </Link>{' '}
             explains what to verify before a first batch. Order terms are answered on the{' '}
-            <Link href="/faq" className="font-bold text-[#0b6b45] hover:text-[#ff8a2a]">
+            <Link href="/faq" className="font-bold text-[#116b44] hover:text-[#116b44]">
               official FAQ
             </Link>
             .

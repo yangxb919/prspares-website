@@ -9,18 +9,18 @@
 import { B2B_FACTS } from './b2b-facts';
 import { GRADE_TAXONOMY } from './grade-taxonomy';
 import { IPHONE_SCREEN_CATALOG } from './screen-catalog';
-import { IPHONE_BATTERY_CATALOG } from './iphone-battery-catalog';
+import { PUBLIC_PRICES, priceExample } from './public-prices';
 
 export interface Faq {
   q: string;
   a: string;
 }
 
-const money = (n: number) => `$${n.toFixed(2)}`;
 const fact = (label: string) => B2B_FACTS.find((f) => f.label === label)?.value ?? '';
-const range = (ps: number[]) => `${money(Math.min(...ps))}–${money(Math.max(...ps))}`;
-
-const VOLUME_NOTE = 'Listed prices apply from 10 pcs; larger volumes are quoted separately.';
+function examples(category: 'Battery' | 'Screen') {
+  const lines = PUBLIC_PRICES.filter((r) => r.category === category).map(priceExample);
+  return [...lines, 'Request a quote for other models and specifications.'].join('. ');
+}
 
 const commonFaqs = (): Faq[] => [
   { q: 'What warranty do you give?', a: fact('Warranty') },
@@ -36,9 +36,7 @@ export function screensBuyingFaqs(): Faq[] {
   return [
     {
       q: 'What do wholesale iPhone screens cost?',
-      a: `Listed iPhone screen assemblies run ${range(rows.map((r) => r.p10))} per unit for 10+ pcs: ${byGrade
-        .map((x) => `${x.g.label} ${range(x.rows.map((r) => r.p10))}`)
-        .join(', ')}. ${VOLUME_NOTE} Each model's full price list is in the table on this page.`,
+      a: examples('Screen'),
     },
     { q: 'What is the minimum order for screens?', a: fact('MOQ') },
     {
@@ -52,15 +50,10 @@ export function screensBuyingFaqs(): Faq[] {
 }
 
 export function batteriesBuyingFaqs(): Faq[] {
-  const rows = IPHONE_BATTERY_CATALOG;
-  const types = [...new Set(rows.map((r) => r.type))].map((t) => ({ t, rows: rows.filter((r) => r.type === t) }));
-  const models = new Set(rows.map((r) => r.model)).size;
   return [
     {
       q: 'What do wholesale iPhone batteries cost?',
-      a: `Listed iPhone batteries run ${range(rows.map((r) => r.p10))} per unit at the 10+ tier across ${models} models (${types
-        .map((x) => `${x.t} ${range(x.rows.map((r) => r.p10))}`)
-        .join(', ')}). ${VOLUME_NOTE} Samsung and other Android batteries are priced on request.`,
+      a: examples('Battery'),
     },
     { q: 'What is the minimum order for batteries?', a: fact('MOQ') },
     ...commonFaqs(),

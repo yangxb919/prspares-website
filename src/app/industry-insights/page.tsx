@@ -3,20 +3,21 @@
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronRight, ArrowUp, Tag, TrendingUp, Globe, Smartphone, Factory } from 'lucide-react';
+import { ReportContents, ReportHero } from '../news/ReportHero';
+import s from '../news/reports.module.css';
+import { ChevronRight, ArrowUp, TrendingUp, Globe, Smartphone, Factory } from 'lucide-react';
 
 const IndustryInsightsPage = () => {
   const [activeSection, setActiveSection] = useState('overview');
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   const sections = [
-    { id: 'overview', title: 'Market Overview', icon: '📊' },
-    { id: 'manufacturers', title: 'Key Manufacturers', icon: '🏭' },
-    { id: 'production', title: 'Production Capacity', icon: '⚡' },
-    { id: 'technology', title: 'Technology Specs', icon: '🔬' },
-    { id: 'market-share', title: 'Market Share', icon: '📈' },
-    { id: 'supply-chain', title: 'Supply Chain', icon: '🔗' },
-    { id: 'future-trends', title: 'Future Trends', icon: '🚀' }
+    { id: 'overview', title: 'Market Overview' },
+    { id: 'manufacturers', title: 'Key Manufacturers' },
+    { id: 'production', title: 'Production Capacity' },
+    { id: 'market-share', title: 'Market Share' },
+    { id: 'supply-chain', title: 'Supply Chain' },
+    { id: 'future-trends', title: 'Future Trends' }
   ];
 
   useEffect(() => {
@@ -54,74 +55,30 @@ const IndustryInsightsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-blue-900 to-purple-900 text-white overflow-hidden">
-        <div className="absolute inset-0">
-          <Image
-            src="/images/news/oled_factory_hero.jpg"
-            alt="East Asia OLED Manufacturing"
-            fill
-            className="object-cover opacity-30"
-            priority
-          />
-        </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
-          <div className="text-center">
-            <h1 className="text-4xl md:text-6xl font-bold mb-6">
-              East Asian OLED Market Analysis
-            </h1>
-            <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto opacity-90">
-              Comprehensive insights into the world's leading OLED display manufacturing hub
-            </p>
-            <button
-              onClick={() => scrollToSection('overview')}
-              className="inline-flex items-center px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-all duration-300 transform hover:scale-105"
-            >
-              Explore Market Insights
-              <ChevronRight className="w-5 h-5 ml-2" />
-            </button>
-          </div>
-        </div>
-      </section>
+    <main className={s.reports}>
+      <ReportHero path="/industry-insights" title="East Asian OLED Market Analysis"
+        summary="Comprehensive insights into the world's leading OLED display manufacturing hub">
+        <button type="button" onClick={() => scrollToSection('overview')} className={s.primary}>
+          Explore Market Insights <ChevronRight aria-hidden />
+        </button>
+      </ReportHero>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar Navigation - Desktop */}
-          <div className="hidden lg:block lg:w-1/4">
-            <div className="sticky top-24">
-              <div className="bg-white rounded-lg shadow-sm border p-6">
-                <h3 className="font-semibold text-gray-900 mb-4 flex items-center">
-                  <Tag className="w-4 h-4 mr-2" />
-                  Table of Contents
-                </h3>
-                <nav className="space-y-2">
-                  {sections.map((section) => (
-                    <button
-                      key={section.id}
-                      onClick={() => scrollToSection(section.id)}
-                      className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors flex items-center space-x-2 ${
-                        activeSection === section.id
-                          ? 'bg-blue-50 text-blue-700 border-l-2 border-blue-500'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                      }`}
-                    >
-                      <span>{section.icon}</span>
-                      <span>{section.title}</span>
-                    </button>
-                  ))}
-                </nav>
-              </div>
-            </div>
-          </div>
+      <div className={s.wrap}>
+        <div className={s.reading}>
+          <ReportContents>
+            {sections.map(section => (
+              <button key={section.id} type="button" onClick={() => scrollToSection(section.id)}
+                aria-current={activeSection === section.id ? 'location' : undefined}>
+                {section.title}
+              </button>
+            ))}
+          </ReportContents>
 
-          {/* Main Content */}
-          <div className="lg:w-3/4">
+          <div className={s.content}>
             <div className="space-y-16">
               {/* Market Overview Section */}
               <section id="overview" className="bg-white rounded-lg shadow-sm border p-8">
                 <h2 className="text-3xl font-bold text-gray-900 mb-6 flex items-center">
-                  <span className="text-4xl mr-3">📊</span>
                   East Asian OLED Display Market Overview
                 </h2>
                 <p className="text-lg text-gray-600 mb-8">
@@ -172,7 +129,7 @@ const IndustryInsightsPage = () => {
                 </div>
 
                 {/* Call to Action */}
-                <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-8 rounded-lg text-center">
+                <div className={s.cta}>
                   <h3 className="text-2xl font-bold mb-4">Ready to Source Premium OLED Displays?</h3>
                   <p className="text-lg mb-6 opacity-90">
                     Connect with verified East Asian OLED manufacturers and get competitive quotes for your mobile repair business.
@@ -199,7 +156,6 @@ const IndustryInsightsPage = () => {
               {/* Key Manufacturers Section */}
               <section id="manufacturers" className="bg-white rounded-lg shadow-sm border p-8">
                 <h2 className="text-3xl font-bold text-gray-900 mb-6 flex items-center">
-                  <span className="text-4xl mr-3">🏭</span>
                   Key Manufacturers & Market Leaders
                 </h2>
                 <p className="text-lg text-gray-600 mb-8">
@@ -384,7 +340,7 @@ const IndustryInsightsPage = () => {
                 </div>
 
                 {/* Call to Action */}
-                <div className="bg-gradient-to-r from-green-600 to-blue-600 text-white p-8 rounded-lg text-center">
+                <div className={s.cta}>
                   <h3 className="text-2xl font-bold mb-4">Partner with Leading OLED Manufacturers</h3>
                   <p className="text-lg mb-6 opacity-90">
                     Access our verified network of East Asian OLED manufacturers for your mobile repair parts sourcing needs.
@@ -411,7 +367,6 @@ const IndustryInsightsPage = () => {
               {/* Production Capacity Section */}
               <section id="production" className="bg-white rounded-lg shadow-sm border p-8">
                 <h2 className="text-3xl font-bold text-gray-900 mb-6 flex items-center">
-                  <span className="text-4xl mr-3">⚡</span>
                   Production Capacity & Technology Specs
                 </h2>
                 <p className="text-lg text-gray-600 mb-8">
@@ -532,7 +487,7 @@ const IndustryInsightsPage = () => {
                 </div>
 
                 {/* Call to Action */}
-                <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white p-8 rounded-lg text-center">
+                <div className={s.cta}>
                   <h3 className="text-2xl font-bold mb-4">Need Technical Specifications?</h3>
                   <p className="text-lg mb-6 opacity-90">
                     Get detailed technical specifications and compatibility information for your repair projects.
@@ -559,7 +514,6 @@ const IndustryInsightsPage = () => {
               {/* Market Share Section */}
               <section id="market-share" className="bg-white rounded-lg shadow-sm border p-8">
                 <h2 className="text-3xl font-bold text-gray-900 mb-6 flex items-center">
-                  <span className="text-4xl mr-3">📈</span>
                   Market Share & Competitive Landscape
                 </h2>
                 <p className="text-lg text-gray-600 mb-8">
@@ -690,7 +644,7 @@ const IndustryInsightsPage = () => {
                 </div>
 
                 {/* Call to Action */}
-                <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-8 rounded-lg text-center">
+                <div className={s.cta}>
                   <h3 className="text-2xl font-bold mb-4">Stay Ahead of Market Trends</h3>
                   <p className="text-lg mb-6 opacity-90">
                     Get real-time market intelligence and competitive analysis for your sourcing decisions.
@@ -717,7 +671,6 @@ const IndustryInsightsPage = () => {
               {/* Supply Chain Section */}
               <section id="supply-chain" className="bg-white rounded-lg shadow-sm border p-8">
                 <h2 className="text-3xl font-bold text-gray-900 mb-6 flex items-center">
-                  <span className="text-4xl mr-3">🔗</span>
                   Supply Chain & Ecosystem
                 </h2>
                 <p className="text-lg text-gray-600 mb-8">
@@ -843,7 +796,7 @@ const IndustryInsightsPage = () => {
                 </div>
 
                 {/* Call to Action */}
-                <div className="bg-gradient-to-r from-teal-600 to-blue-600 text-white p-8 rounded-lg text-center">
+                <div className={s.cta}>
                   <h3 className="text-2xl font-bold mb-4">Optimize Your Supply Chain</h3>
                   <p className="text-lg mb-6 opacity-90">
                     Connect with our supply chain experts to optimize your OLED sourcing strategy and mitigate risks.
@@ -870,7 +823,6 @@ const IndustryInsightsPage = () => {
               {/* Future Trends Section */}
               <section id="future-trends" className="bg-white rounded-lg shadow-sm border p-8">
                 <h2 className="text-3xl font-bold text-gray-900 mb-6 flex items-center">
-                  <span className="text-4xl mr-3">🚀</span>
                   Future Trends & Market Outlook
                 </h2>
                 <p className="text-lg text-gray-600 mb-8">
@@ -939,7 +891,7 @@ const IndustryInsightsPage = () => {
                 </div>
 
                 {/* Final Call to Action */}
-                <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white p-8 rounded-lg text-center">
+                <div className={s.cta}>
                   <h3 className="text-2xl font-bold mb-4">Ready for the Future of OLED?</h3>
                   <p className="text-lg mb-6 opacity-90">
                     Stay ahead of the curve with our comprehensive OLED market intelligence and sourcing solutions.
@@ -971,12 +923,12 @@ const IndustryInsightsPage = () => {
       {showScrollTop && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-8 right-8 bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition-colors z-50"
+          aria-label="Back to top" className={s.back}
         >
           <ArrowUp className="w-5 h-5" />
         </button>
       )}
-    </div>
+    </main>
   );
 };
 

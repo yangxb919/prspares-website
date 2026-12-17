@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
+import { getBrowserClient } from '@/lib/supabase/client'
+import { managedProducts } from '@/lib/admin/access'
+import { getAdminActor } from '@/lib/admin/actor'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -9,142 +11,45 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
-  const [authDebug, setAuthDebug] = useState<string>('Checking authentication...')
   const [stats, setStats] = useState({ articles: 0, products: 0, contacts: 0, newsletter: 0 })
   const router = useRouter()
-  const supabase = createPublicClient()
+  const supabase = getBrowserClient()
 
-  // Function to fetch dashboard statistics
-  const fetchStats = async () => {
-    try {
-      // Fetch articles count
-      const { count: articlesCount } = await supabase
-        .from('posts')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'publish')
-
-      // Fetch products count (all products including draft and publish)
-      const { count: productsCount } = await supabase
-        .from('products')
-        .select('*', { count: 'exact', head: true })
-
-      // Fetch contact forms count
-      const { count: contactsCount } = await supabase
-        .from('contact_submissions')
-        .select('*', { count: 'exact', head: true })
-
-      // Fetch newsletter subscriptions count
-      const { count: newsletterCount } = await supabase
-        .from('newsletter_subscriptions')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'active')
-
-      setStats({
-        articles: articlesCount || 0,
-        products: productsCount || 0,
-        contacts: contactsCount || 0,
-        newsletter: newsletterCount || 0,
-      })
-    } catch (error) {
-      console.error('Error fetching stats:', error)
-      // Keep default values if fetch fails
-    }
-  }
-
-  // User authentication logic - simplified version
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        console.log('Loading admin page...')
-        setAuthDebug('Checking login status...')
-
-        // First check local storage for login information
-        const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true'
-        const userRole = localStorage.getItem('userRole')
-        const userEmail = localStorage.getItem('userEmail')
-        const userId = localStorage.getItem('userId')
-
-        if (isLoggedIn && (userRole === 'admin' || userRole === 'author') && userId) {
-          console.log('Loading user info from local storage')
-          setUser({
-            email: userEmail,
-            role: userRole,
-            display_name: userEmail?.split('@')[0] || 'Admin User'
-          })
-          setLoading(false)
-          setAuthDebug('Login successful, admin page loaded')
-          
-          // Fetch dashboard statistics
-          fetchStats()
-
-          // Verify session validity in background without blocking UI
-          supabase.auth.getSession().then((result: any) => {
-            const session = result?.data?.session
-            if (!session) {
-              console.log('Session expired, need to re-login')
-              localStorage.clear()
-              setError('Login has expired, please login again. <a href="/auth/signin" class="font-bold text-blue-600 hover:underline">Click here to login</a>')
-              setUser(null)
-            }
-          }).catch((err: any) => {
-            console.error('Error verifying session:', err)
-          })
-
-          return
-        }
-
-        // If no login info in local storage, try to get session from Supabase
-        const { data: { session } } = await supabase.auth.getSession()
-
-        if (session) {
-          console.log('Loading user info from Supabase session')
-
-          // Get user profile information
-          const { data: profileData } = await supabase
-            .from('profiles')
-            .select('role, display_name')
-            .eq('id', session.user.id)
-            .maybeSingle()
-
-          if (profileData && (profileData.role === 'admin' || profileData.role === 'author')) {
-            // Update local storage
-            localStorage.setItem('adminLoggedIn', 'true')
-            localStorage.setItem('adminSessionTime', Date.now().toString())
-            localStorage.setItem('userRole', profileData.role)
-            localStorage.setItem('userId', session.user.id)
-            localStorage.setItem('userEmail', session.user.email || '')
-
-            setUser({
-              email: session.user.email,
-              role: profileData.role,
-              display_name: profileData.display_name || session.user.email?.split('@')[0] || 'Admin User'
-            })
-
-            setError(null)
-            setAuthDebug('Login successful, admin page loaded')
-            setLoading(false)
-            
-            // Fetch dashboard statistics
-            fetchStats()
-            return
-          } else {
-            setError('You do not have admin privileges. <a href="/" class="font-bold text-blue-600 hover:underline">Return to homepage</a>')
-          }
-        } else {
-          setError('Please login first to access the admin page. <a href="/auth/signin" class="font-bold text-blue-600 hover:underline">Click here to login</a>')
-        }
-
+    let active = true
+    async function loadDashboard() {
+      const actor = await getAdminActor()
+      if (!active) return
+      if (!actor) {
+        setError('Unable to verify your dashboard access. Please sign in again.')
         setLoading(false)
-
-      } catch (error) {
-        console.error('Error verifying user:', error)
-        setError(`Verification failed. <a href="/auth/signin" class="font-bold text-blue-600 hover:underline">Click here to re-login</a>`)
+        return
+      }
+      setUser(actor)
+      const total = async (table: 'posts' | 'products' | 'contact_submissions' | 'newsletter_subscriptions') => {
+        const content = table === 'posts' || table === 'products'
+        if (!content && actor.role !== 'admin') return 0
+        let query = supabase.from(table === 'products' ? managedProducts(actor.role) : table).select('id', { count: 'exact', head: true })
+        if (table === 'posts') query = query.eq('status', 'publish')
+        if (actor.role === 'author') query = query.eq('author_id', actor.id)
+        const { count } = await query
+        return count ?? 0
+      }
+      const [articles, products, contacts, newsletter] = await Promise.all([
+        total('posts'), total('products'), total('contact_submissions'), total('newsletter_subscriptions'),
+      ])
+      if (!active) return
+      setStats({ articles, products, contacts, newsletter })
+      setLoading(false)
+    }
+    loadDashboard().catch(() => {
+      if (active) {
+        setError('Unable to load the dashboard.')
         setLoading(false)
       }
-    }
-
-    checkAuth()
-  }, [router])
+    })
+    return () => { active = false }
+  }, [supabase])
 
   if (loading) {
     return (
@@ -159,10 +64,6 @@ export default function AdminDashboard() {
             <h2 className="text-2xl font-bold mb-4 text-gray-800">Admin Dashboard</h2>
             <p className="text-gray-900 mb-6">Verifying your identity...</p>
             <div className="w-8 h-8 border-3 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-6"></div>
-            <div className="bg-blue-50 p-4 rounded-xl text-blue-700 text-sm">
-              <p className="font-medium">Authentication Status:</p>
-              <p className="text-blue-600">{authDebug}</p>
-            </div>
           </div>
         </div>
       </div>
@@ -180,21 +81,10 @@ export default function AdminDashboard() {
               </svg>
             </div>
             <h2 className="text-2xl font-bold mb-4 text-gray-800">Authentication Failed</h2>
-            <div className="text-gray-900 mb-6" dangerouslySetInnerHTML={{ __html: error }}></div>
-            <div className="bg-blue-50 p-4 rounded-xl text-blue-700 text-sm mb-6">
-              <p className="font-medium">Debug Information:</p>
-              <p className="text-blue-600">{authDebug}</p>
-            </div>
+            <div className="text-gray-900 mb-6">{error}</div>
             <div className="flex flex-col space-y-3">
               <button
-                onClick={async () => {
-                  try {
-                    await supabase.auth.refreshSession();
-                    window.location.reload();
-                  } catch (e) {
-                    console.error('Failed to refresh session:', e);
-                  }
-                }}
+                onClick={() => window.location.reload()}
                 className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 transform hover:scale-105 shadow-lg"
               >
                 Refresh Session
@@ -277,7 +167,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Stats cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className={`grid grid-cols-1 md:grid-cols-2 ${user?.role === 'admin' ? 'lg:grid-cols-4' : ''} gap-6 mb-8`}>
               <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 border border-white/20 shadow-lg">
                 <div className="flex items-center">
                   <div className="p-3 bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl">
@@ -306,6 +196,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+              {user?.role === 'admin' && <>
               <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 border border-white/20 shadow-lg">
                 <div className="flex items-center">
                   <div className="p-3 bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl">
@@ -333,6 +224,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               </div>
+              </>}
             </div>
           </div>
         </header>
@@ -402,6 +294,7 @@ export default function AdminDashboard() {
                 </div>
               </Link>
 
+              {user?.role === 'admin' && <>
               {/* Contact Management Card */}
               <Link href="/admin/contacts" className="group">
                 <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-8 border border-white/20 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-2 hover:border-orange-200">
@@ -491,6 +384,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               </Link>
+              </>}
 
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { priceExample, type PublicPrice } from '@/data/public-prices';
 import Link from 'next/link';
 import { IPHONE_SCREEN_CATALOG } from '@/data/screen-catalog';
 import { GRADE_TAXONOMY, type GradeDef } from '@/data/grade-taxonomy';
@@ -10,8 +11,7 @@ export interface GradeStats {
   def: GradeDef;
   skuCount: number;
   modelCount: number;
-  minP10: number;
-  maxP10: number;
+  example?: PublicPrice;
 }
 
 export function computeGradeStats(): GradeStats[] {
@@ -21,13 +21,10 @@ export function computeGradeStats(): GradeStats[] {
       def,
       skuCount: rows.length,
       modelCount: new Set(rows.map((r) => r.model)).size,
-      minP10: rows.length ? Math.min(...rows.map((r) => r.p10)) : 0,
-      maxP10: rows.length ? Math.max(...rows.map((r) => r.p10)) : 0,
+      example: rows.find((r) => r.price)?.price,
     };
   });
 }
-
-const money = (n: number) => `$${n.toFixed(2)}`;
 
 // Row facts that are qualitative (not derivable from catalog data). Wording
 // mirrors grade-taxonomy definitions and the screens-page FAQ — do not drift.
@@ -53,7 +50,7 @@ const TRUE_TONE: Record<string, string> = {
 };
 
 const GRADE_HEADER_BG: Record<string, string> = {
-  Original: 'bg-[#0b6b45]',
+  Original: 'bg-[#116b44]',
   'Soft OLED': 'bg-[#1f7a52]',
   'Hard OLED': 'bg-[#2f8f6a]',
   Incell: 'bg-[#9a5a16]',
@@ -63,11 +60,11 @@ export default function ScreenGradeTable() {
   const stats = computeGradeStats();
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#e4dccb]">
+    <div className="overflow-x-auto rounded-lg border border-[#dbe1dd]">
       <table className="w-full min-w-[860px] border-collapse text-left text-sm">
         <thead>
           <tr>
-            <th className="bg-[#18212c] px-4 py-3 font-bold text-white">Grade</th>
+            <th className="bg-[#090d0d] px-4 py-3 font-bold text-white">Grade</th>
             {stats.map(({ def }) => (
               <th key={def.key} className={`${GRADE_HEADER_BG[def.label]} px-4 py-3 font-bold text-white`}>
                 {def.label}
@@ -77,59 +74,59 @@ export default function ScreenGradeTable() {
         </thead>
         <tbody>
           <tr className="bg-white">
-            <td className="px-4 py-3 font-bold text-[#18212c]">Panel type</td>
+            <td className="px-4 py-3 font-bold text-[#101816]">Panel type</td>
             {stats.map(({ def }) => (
-              <td key={def.key} className="px-4 py-3 text-[#52606d]">{PANEL_TYPE[def.label]}</td>
+              <td key={def.key} className="px-4 py-3 text-[#54645b]">{PANEL_TYPE[def.label]}</td>
             ))}
           </tr>
-          <tr className="bg-[#faf8f3]">
-            <td className="px-4 py-3 font-bold text-[#18212c]">Display quality</td>
+          <tr className="bg-[#f4f6f4]">
+            <td className="px-4 py-3 font-bold text-[#101816]">Display quality</td>
             {stats.map(({ def }) => (
-              <td key={def.key} className="px-4 py-3 text-[#52606d]">{QUALITY_VS_STOCK[def.label]}</td>
+              <td key={def.key} className="px-4 py-3 text-[#54645b]">{QUALITY_VS_STOCK[def.label]}</td>
             ))}
           </tr>
           <tr className="bg-white">
-            <td className="px-4 py-3 font-bold text-[#18212c]">True Tone</td>
+            <td className="px-4 py-3 font-bold text-[#101816]">True Tone</td>
             {stats.map(({ def }) => (
-              <td key={def.key} className="px-4 py-3 text-[#52606d]">{TRUE_TONE[def.label]}</td>
+              <td key={def.key} className="px-4 py-3 text-[#54645b]">{TRUE_TONE[def.label]}</td>
             ))}
           </tr>
-          <tr className="bg-[#faf8f3]">
-            <td className="px-4 py-3 font-bold text-[#18212c]">Face ID</td>
+          <tr className="bg-[#f4f6f4]">
+            <td className="px-4 py-3 font-bold text-[#101816]">Face ID</td>
             {stats.map(({ def }) => (
-              <td key={def.key} className="px-4 py-3 text-[#52606d]">
+              <td key={def.key} className="px-4 py-3 text-[#54645b]">
                 Not affected — keep the original sensor flex
               </td>
             ))}
           </tr>
           <tr className="bg-white">
-            <td className="px-4 py-3 font-bold text-[#18212c]">Best for</td>
+            <td className="px-4 py-3 font-bold text-[#101816]">Best for</td>
             {stats.map(({ def }) => (
-              <td key={def.key} className="px-4 py-3 text-[#52606d]">{def.bestFor}</td>
+              <td key={def.key} className="px-4 py-3 text-[#54645b]">{def.bestFor}</td>
             ))}
           </tr>
-          <tr className="bg-[#faf8f3]">
-            <td className="px-4 py-3 font-bold text-[#18212c]">iPhone SKUs in stock</td>
+          <tr className="bg-[#f4f6f4]">
+            <td className="px-4 py-3 font-bold text-[#101816]">iPhone SKUs in stock</td>
             {stats.map(({ def, skuCount, modelCount }) => (
-              <td key={def.key} className="px-4 py-3 text-[#52606d]">
+              <td key={def.key} className="px-4 py-3 text-[#54645b]">
                 {skuCount} SKUs · {modelCount} models
               </td>
             ))}
           </tr>
           <tr className="bg-white">
-            <td className="px-4 py-3 font-bold text-[#18212c]">Wholesale price (10+ units)</td>
-            {stats.map(({ def, minP10, maxP10 }) => (
-              <td key={def.key} className="whitespace-nowrap px-4 py-3 font-mono font-bold text-[#0b6b45]">
-                {money(minP10)} – {money(maxP10)}
+            <td className="px-4 py-3 font-bold text-[#101816]">Wholesale price (10+ units)</td>
+            {stats.map(({ def, example }) => (
+              <td key={def.key} className="whitespace-nowrap px-4 py-3 font-mono font-bold text-[#116b44]">
+                {example ? priceExample(example) : 'On request'}
               </td>
             ))}
           </tr>
-          <tr className="bg-[#faf8f3]">
-            <td className="px-4 py-3 font-bold text-[#18212c]">Live price list</td>
+          <tr className="bg-[#f4f6f4]">
+            <td className="px-4 py-3 font-bold text-[#101816]">Catalog</td>
             {stats.map(({ def }) => (
               <td key={def.key} className="px-4 py-3">
-                <Link href="/products/screens#price-list" className="font-bold text-[#ff8a2a] hover:text-[#0b6b45]">
-                  View {def.label} prices →
+                <Link href="/products/screens#price-list" className="font-bold text-[#116b44] hover:text-[#116b44]">
+                  View {def.label} options →
                 </Link>
               </td>
             ))}

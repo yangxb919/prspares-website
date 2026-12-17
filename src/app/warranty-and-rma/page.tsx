@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, ShieldCheck, CheckCircle2, XCircle, FileCheck2, PackageCheck } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, Plus, X } from 'lucide-react';
 import JsonLd from '@/components/JsonLd';
+import home from '../home-catalog.module.css';
+import s from './warranty.module.css';
 
 const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -70,19 +72,16 @@ const MODEL_ROWS: [string, string, string][] = [
 
 const RMA_STEPS = [
   {
-    icon: FileCheck2,
-    title: '1. Report within the warranty window',
-    text: 'Within 12 months of receiving the goods, send photos or a short video of the defect plus the order or batch number. Report obvious DOA units within 7 days of receiving the goods so we can isolate the batch.',
+    title: 'Report the fault',
+    text: 'Send photos or a short video of the fault with your order or batch number within the coverage period for that part. Report units that arrive faulty within 7 days of receipt so we can isolate the batch.',
   },
   {
-    icon: ShieldCheck,
-    title: '2. Defect verification',
-    text: 'We confirm the defect type against this standard — a manufacturing / functional fault is covered; physical or liquid damage is not. Random defects are treated as normal; defects concentrated in one batch are flagged as a supplier QC issue.',
+    title: 'We check the defect',
+    text: 'We check the fault against the coverage terms and look for similar issues in the same batch. If several parts from one batch have the same problem, we investigate them together.',
   },
   {
-    icon: PackageCheck,
-    title: '3. Resolution',
-    text: 'Covered units are resolved by replacement shipped with your next order or credit on your next order, so you never pay to ship faulty parts back to China. Defective batteries do not need to be returned — photos are enough. If a single batch exceeds the expected defect rate, we process the affected batch together rather than unit by unit.',
+    title: 'Replacement or credit',
+    text: 'For a covered fault, we ship a replacement with your next order or credit that order. You won’t pay to send faulty parts back to China. For defective batteries, photos are enough and no return is needed.',
   },
 ];
 
@@ -105,7 +104,7 @@ const FAQ = [
   },
   {
     q: 'How do I file an RMA claim as a wholesale buyer?',
-    a: 'Within the 12-month window, send photos or video of the defect with your order or batch number. We verify the defect type, then resolve covered units by replacement or credit on your next order. Batch-concentrated defects are handled together.',
+    a: 'Within the warranty period for your part, send photos or video of the defect with your order or batch number. We verify the defect type, then resolve covered units by replacement or credit on your next order. Batch-concentrated defects are handled together.',
   },
   {
     q: 'Does the warranty apply to all screen grades?',
@@ -149,158 +148,136 @@ const jsonLd = [
 
 export default function WarrantyPage() {
   return (
-    <main className="min-h-screen bg-[#f5f3ee] text-[#18212c]">
+    <main className={`${home.home} ${s.warranty}`}>
       <JsonLd data={jsonLd} />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-[#101820] text-white">
-        <Image src="/hero/trust-qc-bench.jpg" alt="PRSPARES incoming QC bench" fill priority className="object-cover" sizes="100vw" />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,16,24,0.95),rgba(10,16,24,0.8)_50%,rgba(10,16,24,0.35))]" />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <p className="text-sm font-bold text-[#51d88a]">Warranty &amp; After-Sales Standard</p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-black leading-[1.05] sm:text-5xl">
-            A 12-month warranty on screens, batteries and small parts — from the day it reaches you.
-          </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-100">
-            PRSPARES is a Shenzhen factory-direct B2B wholesale supplier. Every screen, battery and small part is checked by
-            incoming QC before it ships and is backed by a <strong>12-month warranty from receipt of goods</strong>, with a target
-            RMA rate <strong>under 1%</strong>. Zero-cycle diagnostic batteries and tools are covered for 30 days.
-          </p>
-          <div className="mt-7 grid max-w-xl grid-cols-3 gap-3">
-            {[['12 mo', 'warranty from receipt'], ['<1%', 'RMA target'], ['All grades', 'Original→Incell']].map(([v, l]) => (
-              <div key={l} className="border border-white/15 bg-white/[0.06] p-3">
-                <div className="font-mono text-2xl font-black text-[#ffb36b]">{v}</div>
-                <div className="mt-1 text-xs font-semibold text-slate-200">{l}</div>
-              </div>
-            ))}
+      <section className={s.hero} aria-labelledby="warranty-title">
+        <div className={`${home.wrap} ${s.stage}`}>
+          <div className={s.scene}>
+            <Image src="/hero/about/inspection.webp" alt="" fill unoptimized priority />
           </div>
-        </div>
-      </section>
-
-      {/* Coverage principle */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
-        <h2 className="text-3xl font-black md:text-4xl">What the warranty covers</h2>
-        <p className="mt-3 max-w-3xl text-base leading-7 text-[#52606d]">
-          The warranty covers <strong>manufacturing and functional defects</strong> — faults that exist when the part leaves our
-          QC bench. <strong>Physical and accidental damage</strong> that happens after the part is in your hands is outside any
-          screen warranty. Please test every part before installation — connect and power on with the protective film still on.
-        </p>
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          <div className="rounded-lg border border-[#bfe6cf] bg-white p-6 shadow-sm">
-            <div className="flex items-center gap-2 text-[#0b6b45]"><CheckCircle2 className="h-6 w-6" /><h3 className="text-xl font-black">Covered</h3></div>
-            <ul className="mt-4 space-y-3">
-              {COVERED.map((item) => (
-                <li key={item} className="flex gap-2 text-sm leading-6 text-[#27313c]"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0b6b45]" />{item}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="rounded-lg border border-[#f0cfcf] bg-white p-6 shadow-sm">
-            <div className="flex items-center gap-2 text-[#b42318]"><XCircle className="h-6 w-6" /><h3 className="text-xl font-black">Not covered</h3></div>
-            <ul className="mt-4 space-y-3">
-              {NOT_COVERED.map((item) => (
-                <li key={item} className="flex gap-2 text-sm leading-6 text-[#27313c]"><XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#b42318]" />{item}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* Per-model coverage list */}
-      <section className="bg-white py-14 md:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-black md:text-4xl">Per-model screen warranty (selected models)</h2>
-          <p className="mt-3 max-w-3xl text-base leading-7 text-[#52606d]">
-            The 12-month standard applies to every iPhone screen grade we stock. A representative selection is shown below; the
-            full catalog spans iPhone X through the iPhone 16 series plus Samsung Galaxy and other Android models. For pricing and
-            stock, browse the <Link href="/products/screens" className="font-bold text-[#0b6b45] underline">wholesale screen catalog</Link>.
-          </p>
-          <div className="mt-6 overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b-2 border-[#e4d8c2] bg-[#fffaf0] text-[#18212c]">
-                  <th className="px-4 py-3 font-black">Model</th>
-                  <th className="px-4 py-3 font-black">Grade</th>
-                  <th className="px-4 py-3 font-black">Size</th>
-                  <th className="px-4 py-3 font-black">Warranty</th>
-                  <th className="px-4 py-3 font-black">Coverage</th>
-                </tr>
-              </thead>
-              <tbody>
-                {MODEL_ROWS.map(([model, grade, size]) => (
-                  <tr key={model + grade} className="border-b border-[#ede7da]">
-                    <td className="px-4 py-3 font-bold">{model}</td>
-                    <td className="px-4 py-3 text-[#52606d]">{grade}</td>
-                    <td className="px-4 py-3 text-[#52606d]">{size}</td>
-                    <td className="px-4 py-3 font-semibold text-[#0b6b45]">12 months from receipt</td>
-                    <td className="px-4 py-3 text-[#52606d]">Manufacturing / functional defects</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-4 text-xs leading-5 text-[#8a94a0]">
-            &ldquo;IC Transplanted&rdquo; assemblies (original IC reballed onto a refurbished panel) carry the same 12-month
-            coverage. Coverage is for manufacturing and functional defects only; physical, liquid and installation damage is
-            excluded as listed above.
-          </p>
-        </div>
-      </section>
-
-      {/* RMA process */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
-        <h2 className="text-3xl font-black md:text-4xl">How to file an RMA</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {RMA_STEPS.map((step) => (
-            <div key={step.title} className="rounded-lg border border-[#ded6c8] bg-white p-6 shadow-sm">
-              <step.icon className="h-8 w-8 text-[#0b6b45]" />
-              <h3 className="mt-4 text-lg font-black">{step.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-[#52606d]">{step.text}</p>
+          <div className={s.intro}>
+            <div className={home.eyebrow}>After-sales support</div>
+            <h1 id="warranty-title">Warranty &amp; returns<span>.</span></h1>
+            <p>Coverage starts the day you receive your parts. Check the terms for your order or find out how to report a fault.</p>
+            <div className={`${home.row} ${home.actions} ${s.actions}`}>
+              <a className={home.action} href="#coverage">Check coverage <ArrowDown aria-hidden /></a>
+              <a className={home.quietLink} href="#claim">How to file a claim <ArrowDown aria-hidden /></a>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Trust strip */}
-      <section className="bg-[#fffaf0] py-14 md:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-black md:text-4xl">Why the RMA rate stays low</h2>
-          <p className="mt-3 max-w-3xl text-base leading-7 text-[#52606d]">The warranty is the safety net; incoming QC is what keeps you from needing it.</p>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {trustPhotos.map((photo) => (
-              <article key={photo.image} className="overflow-hidden rounded-lg border border-[#ded6c8] bg-white shadow-sm">
-                <div className="relative aspect-[4/3] bg-[#18212c]">
-                  <Image src={photo.image} alt={photo.alt} fill className="object-cover" sizes="(max-width: 768px) 100vw, 33vw" />
-                </div>
-                <p className="p-4 text-sm font-semibold leading-6 text-[#27313c]">{photo.caption}</p>
-              </article>
-            ))}
           </div>
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
-        <h2 className="text-3xl font-black md:text-4xl">Frequently asked questions</h2>
-        <div className="mt-8 space-y-6">
-          {FAQ.map((f) => (
-            <div key={f.q} className="border-b border-[#e4d8c2] pb-6">
-              <h3 className="text-lg font-black">{f.q}</h3>
-              <p className="mt-2 text-sm leading-7 text-[#52606d]">{f.a}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="bg-[#0b6b45] py-14 text-white md:py-16">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
+      <section aria-label="Warranty periods and reporting deadlines" className={s.deadlines}>
+        <dl className={home.wrap}>
           <div>
-            <h2 className="text-3xl font-black md:text-4xl">Source parts backed by a real warranty.</h2>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-[#e4fff0]">Browse the factory-direct catalog or send a parts list for tier pricing, stock and shipping.</p>
+            <dt>12 months</dt>
+            <dd>All screen grades, standard batteries and small parts</dd>
           </div>
-          <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-            <Link href="/products" className="inline-flex items-center justify-center gap-2 rounded-md bg-white px-6 py-4 text-base font-black text-[#0b6b45] transition hover:bg-[#fff0dd]">Browse Catalog</Link>
-            <Link href="/wholesale-inquiry" className="inline-flex items-center justify-center gap-2 rounded-md border border-white/40 bg-white/10 px-6 py-4 text-base font-black text-white transition hover:bg-white/20">Get a Wholesale Quote<ArrowRight className="h-5 w-5" /></Link>
+          <div>
+            <dt>30 days</dt>
+            <dd>Tools and zero-cycle diagnostic batteries</dd>
+          </div>
+          <div>
+            <dt>7 days</dt>
+            <dd>To report parts that are dead on arrival (DOA)</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className={`${home.wrap} ${s.coverage}`} id="coverage" aria-labelledby="coverage-title">
+        <h2 id="coverage-title">What’s covered?</h2>
+        <p>Before installation, connect and power on each part with the protective film still in place. Keep the QC labels intact.</p>
+        <div className={s.comparison}>
+          <div>
+            <h3>Covered</h3>
+            <ul>
+              {COVERED.map(item => <li key={item}><Check aria-hidden />{item}</li>)}
+            </ul>
+          </div>
+          <div>
+            <h3>Not covered</h3>
+            <ul>
+              {NOT_COVERED.map(item => <li key={item}><X aria-hidden />{item}</li>)}
+            </ul>
+          </div>
+        </div>
+        <details className={s.models}>
+          <summary>Screen coverage by model <ChevronDown aria-hidden /></summary>
+          <p>
+            Every screen grade carries 12 months of coverage from receipt for manufacturing and functional defects.
+            This includes IC Transplanted assemblies with the original IC reballed onto a refurbished panel.
+          </p>
+          <table>
+            <caption className="sr-only">Selected iPhone screens covered for 12 months from receipt</caption>
+            <thead>
+              <tr><th scope="col">Model</th><th scope="col">Grade</th><th scope="col">Size</th></tr>
+            </thead>
+            <tbody>
+              {MODEL_ROWS.map(([model, grade, size]) => (
+                <tr key={model + grade}>
+                  <th scope="row">{model}</th>
+                  <td>{grade}</td>
+                  <td>{size}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Link href="/products/screens" className={home.quietLink}>Browse all screens <ArrowUpRight aria-hidden /></Link>
+        </details>
+      </section>
+
+      <section className={s.claim} id="claim" aria-labelledby="claim-title">
+        <div className={`${home.wrap} ${s.split}`}>
+          <div>
+            <h2 id="claim-title">How to file an RMA claim</h2>
+            <Link href="/contact" className={home.quietLink}>Contact order support <ArrowUpRight aria-hidden /></Link>
+          </div>
+          <ol>
+            {RMA_STEPS.map(({ title, text }, i) => (
+              <li key={title}>
+                <span aria-hidden>0{i + 1}</span>
+                <div><h3>{title}</h3><p>{text}</p></div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className={`${home.wrap} ${s.inspection}`} aria-labelledby="inspection-title">
+        <h2 id="inspection-title">Before your parts ship</h2>
+        <div className={s.photos}>
+          {trustPhotos.map(photo => (
+            <figure key={photo.image}>
+              <Image src={photo.image} alt={photo.alt} width={1600} height={1200}
+                sizes="(max-width: 650px) 89vw, (max-width: 1600px) 30vw, 450px" />
+              <figcaption>{photo.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      <section className={`${home.wrap} ${s.split} ${s.questions}`} aria-labelledby="questions-title">
+        <h2 id="questions-title">Warranty questions</h2>
+        <div>
+          {FAQ.map(({ q, a }) => (
+            <details key={q}>
+              <summary>{q}<Plus aria-hidden /></summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className={s.quote} aria-labelledby="quote-title">
+        <div className={home.wrap}>
+          <div>
+            <h2 id="quote-title">Planning your next order<span>?</span></h2>
+            <p>Send a parts list to check prices, stock and shipping.</p>
+          </div>
+          <div className={`${home.row} ${home.actions} ${s.actions}`}>
+            <Link href="/wholesale-inquiry" className={home.action}>Request a quote <ArrowRight aria-hidden /></Link>
+            <Link href="/products" className={home.quietLink}>Browse products <ArrowUpRight aria-hidden /></Link>
           </div>
         </div>
       </section>

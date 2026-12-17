@@ -79,8 +79,7 @@ export const sampleWholesaleLines = [
     category: 'Screen Assembly',
     name: 'Original LTPO Super Retina XDR OLED LCD Assembly',
     source: 'iPhone catalog / iPhone 16 Pro Max',
-    image: 'https://pub-3d088e9c8cac4da89ab00382fa664592.r2.dev/products/IP6P0048.jpg',
-    tiers: ['$242.31', '$238.62', '$238.62'],
+    image: '/images/catalog-parts/16-pro-max-oled.webp',
     note: 'Hot iPhone flagship screen SKU',
   },
   {
@@ -88,8 +87,7 @@ export const sampleWholesaleLines = [
     category: 'Screen Assembly',
     name: 'Original LCD Touch Assembly',
     source: 'Samsung catalog / Galaxy S24 Ultra',
-    image: '/images/home-redesign/category-screens.png',
-    tiers: ['$182.23', '$179.45', '$179.45'],
+    image: '/images/catalog-parts/s24-ultra-display.webp',
     note: 'Samsung flagship screen SKU from the Galaxy S24 Ultra line',
   },
   {
@@ -97,8 +95,7 @@ export const sampleWholesaleLines = [
     category: 'Battery',
     name: '4422mAh Replacement Battery',
     source: 'Phone battery catalog / Other Brands Battery',
-    image: 'https://pub-3d088e9c8cac4da89ab00382fa664592.r2.dev/products/EDA006362401.jpg',
-    tiers: ['$9.48', '$9.28', '$9.09'],
+    image: '/images/catalog-parts/15-pro-max-battery.webp',
     note: 'Hot iPhone battery line with 10+ / 50+ / 200+ tiers',
   },
   {
@@ -106,8 +103,7 @@ export const sampleWholesaleLines = [
     category: 'Charging Port Board',
     name: 'Original Charging Port Sub Board Card',
     source: 'Vivo-OPPO catalog / OPPO Reno Series',
-    image: 'https://pub-3d088e9c8cac4da89ab00382fa664592.r2.dev/products/EDA008436002.jpg',
-    tiers: ['$7.45', '$7.30', '$7.14'],
+    image: '/images/catalog-parts/reno13-pro-charging-board.webp',
     note: 'OPPO Reno hot small-part line',
   },
   {
@@ -115,8 +111,7 @@ export const sampleWholesaleLines = [
     category: 'Rear Camera',
     name: 'Original Camera Set + Rear Main Camera',
     source: 'Google catalog / Pixel 9 Series',
-    image: 'https://pub-3d088e9c8cac4da89ab00382fa664592.r2.dev/products/SPA4742.jpg',
-    tiers: ['$33.85', '$33.16', '$32.81'],
+    image: '/images/catalog-parts/pixel-9-pro-cameras.webp',
     note: 'Pixel camera SKU for Google flagship repair demand',
   },
   {
@@ -124,8 +119,7 @@ export const sampleWholesaleLines = [
     category: 'IC Chip',
     name: '339S00647 WiFi IC for iPhone 11 Series',
     source: 'IC & Tools catalog / iPhone IC Chips',
-    image: 'https://pub-3d088e9c8cac4da89ab00382fa664592.r2.dev/products/ICCP5686.jpg',
-    tiers: ['$3.15', '$3.08', '$3.02'],
+    image: '/images/catalog-parts/11-wifi-339s00647.webp',
     note: 'High-frequency board-level repair SKU',
   },
 ] as const;

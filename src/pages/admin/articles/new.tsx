@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
-import { ensureStorageSetup } from '@/utils/supabase-storage-setup'
+import { getAdminActor } from '@/lib/admin/actor'
+import { getBrowserClient } from '@/lib/supabase/client'
 import { compressImage, COMPRESSION_PRESETS, supportsWebP } from '@/utils/imageCompression'
 import { readErrorMessage, readJsonResponse } from '@/utils/fetchResponse'
 import Link from 'next/link'
@@ -17,7 +17,7 @@ export default function NewArticle() {
   const [status, setStatus] = useState<'draft' | 'publish' | 'private'>('draft')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<Awaited<ReturnType<typeof getAdminActor>>>(null)
   const [initialLoad, setInitialLoad] = useState(true)
   const [featuredImage, setFeaturedImage] = useState<File | null>(null)
   const [featuredImagePreview, setFeaturedImagePreview] = useState<string | null>(null)
@@ -29,7 +29,6 @@ export default function NewArticle() {
   const [category, setCategory] = useState<string>('parts-knowledge')
 
   const router = useRouter()
-  const supabase = createPublicClient()
 
   // 分类选项 - 方案A
   const categoryOptions = [
@@ -43,60 +42,16 @@ export default function NewArticle() {
   // 检查用户身份验证状态和权限
   useEffect(() => {
     const checkUser = async () => {
-      try {
-        // 首先检查本地存储
-        const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true'
-        const userRole = localStorage.getItem('userRole')
-        const userEmail = localStorage.getItem('userEmail')
-        const userId = localStorage.getItem('userId')
-
-        if (isLoggedIn && (userRole === 'admin' || userRole === 'author') && userId) {
-          // 使用本地存储的信息设置用户状态
-          setUser({
-            email: userEmail,
-            id: userId
-          })
-
-          // 确保存储设置正确
-          await ensureStorageSetup()
-
-          setInitialLoad(false)
-          return
-        }
-
-        // 如果本地存储没有信息，尝试从Supabase获取
-        const { data } = await supabase.auth.getUser()
-        if (!data.user) {
-          router.push('/auth/signin')
-          return
-        }
-
-        // 检查用户是否有管理员或作者权限
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', data.user.id)
-          .maybeSingle()
-
-        if (error || !profile || (profile.role !== 'admin' && profile.role !== 'author')) {
-          router.push('/')
-          return
-        }
-
-        setUser(data.user)
-
-        // 确保存储设置正确
-        await ensureStorageSetup()
-
-        setInitialLoad(false)
-      } catch (error) {
-        console.error('认证检查失败:', error)
-        router.push('/auth/signin')
+      const actor = await getAdminActor()
+      if (!actor) {
+        void router.replace('/auth/signin')
+        return
       }
+      setUser(actor)
+      setInitialLoad(false)
     }
-
-    checkUser()
-  }, [])
+    void checkUser()
+  }, [router])
 
   // 自动生成slug
   useEffect(() => {
@@ -127,6 +82,10 @@ export default function NewArticle() {
   // 上传图片到Supabase Storage
   const uploadImageToStorage = async (file: File): Promise<string | null> => {
     try {
+      const actor = await getAdminActor()
+      if (!actor || actor.id !== user?.id || actor.role !== user.role) {
+        throw new Error('权限已变更，请重新登录')
+      }
       setUploadingImage(true)
       let uploadFile = file
       if (file.type.startsWith('image/') && file.size > 300 * 1024) {
@@ -137,9 +96,7 @@ export default function NewArticle() {
             : { ...COMPRESSION_PRESETS.high, maxWidth: 1400, maxHeight: 1400, maxSizeKB: 600 }
           const compressed = await compressImage(file, preset)
           uploadFile = compressed.file
-        } catch (compressionError) {
-          console.warn('Image compression failed, uploading original file:', compressionError)
-        }
+        } catch { /* Fall back to the original file. */ }
       }
       if (uploadFile.size > 900 * 1024) {
         throw new Error('图片压缩后仍超过 1MB（可能会触发 413）。请换更小的图片或提高服务器上传限制。')
@@ -158,14 +115,14 @@ export default function NewArticle() {
 
       // 为了安全起见，我们在这里指定 .webp 后缀，因为 sharp 会输出 webp
       const fileName = `${randomString}.webp`
-      const filePath = `${user.id}/${fileName}`
+      const filePath = `${actor.id}/${fileName}`
 
       const formData = new FormData()
       formData.append('file', uploadFile)
       formData.append('bucket', 'post-images')
       formData.append('path', filePath)
 
-      const { data: { session } } = await supabase.auth.getSession()
+      const { data: { session } } = await getBrowserClient().auth.getSession()
       const headers: HeadersInit = {}
       if (session?.access_token) {
         headers['Authorization'] = `Bearer ${session.access_token}`
@@ -184,9 +141,9 @@ export default function NewArticle() {
 
       const data = await readJsonResponse<{ url: string }>(response)
 
+      if (!data?.url) throw new Error('未获得图片地址')
       return data.url
     } catch (error: any) {
-      console.error('上传图片失败:', error.message)
       setError(`上传图片失败: ${error.message}`)
       return null
     } finally {
@@ -253,6 +210,10 @@ export default function NewArticle() {
     setError(null)
 
     try {
+      const actor = await getAdminActor()
+      if (!actor || actor.id !== user?.id || actor.role !== user.role) {
+        throw new Error('权限已变更，请重新登录')
+      }
       // 上传特色图片（如果有）
       let featuredImageUrl = null
       if (featuredImage) {
@@ -269,12 +230,12 @@ export default function NewArticle() {
         slug,
         excerpt,
         featuredImageUrl || undefined,
-        user.display_name || 'PRSPARES Team',
+        actor.display_name || 'PRSPARES Team',
         status === 'publish' ? new Date().toISOString() : undefined
       );
 
       const newPost = {
-        author_id: user.id,
+        author_id: actor.id,
         title,
         slug,
         content,
@@ -293,11 +254,10 @@ export default function NewArticle() {
       }
 
       // 检查slug是否已存在
-      const { data: existingPost } = await supabase
-        .from('posts')
-        .select('id')
-        .eq('slug', slug)
-        .maybeSingle()
+      let slugQuery = getBrowserClient().from('posts').select('id').eq('slug', slug)
+      if (actor.role === 'author') slugQuery = slugQuery.eq('author_id', actor.id)
+      const { data: existingPost, error: slugError } = await slugQuery.maybeSingle()
+      if (slugError) throw new Error('无法检查文章别名，请重试')
 
       if (existingPost) {
         setError('此URL别名已被使用，请更换一个')
@@ -306,11 +266,14 @@ export default function NewArticle() {
       }
 
       // 创建新文章
-      const { error: insertError } = await supabase
+      const { data: created, error: insertError } = await getBrowserClient()
         .from('posts')
         .insert([newPost])
+        .select('id')
+        .single()
 
-      if (insertError) throw insertError
+      if (insertError?.code === '23505') throw new Error('此URL别名已被使用，请更换一个')
+      if (insertError || !created) throw new Error('未能确认文章创建成功，请刷新文章列表核对')
 
       // 创建成功，重定向回文章列表
       router.push('/admin/articles')
@@ -323,7 +286,7 @@ export default function NewArticle() {
 
   // 无需编辑器配置
 
-  if (initialLoad) {
+  if (initialLoad || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
@@ -362,7 +325,7 @@ export default function NewArticle() {
               <span className="mr-4 text-gray-900">{user?.email}</span>
               <button
                 onClick={async () => {
-                  await supabase.auth.signOut()
+                  await getBrowserClient().auth.signOut()
                   router.push('/auth/signin')
                 }}
                 className="text-gray-900 hover:text-[#00B140]"
@@ -687,7 +650,6 @@ export default function NewArticle() {
                                   }
                                 };
                               } catch (error) {
-                                console.error('插入图片失败:', error);
                                 setError('插入图片失败，请重试');
                               }
                             }}

@@ -219,7 +219,14 @@ module.exports = {
   sitemapSize: 7000,
   changefreq: 'daily',
   priority: 0.7,
-  exclude: [
+  exclude: async () => [
+    // Exclude unconditional, literal redirect sources from both URL lists.
+    // Host-specific rules and dynamic patterns must not hide canonical pages.
+    ...(await require('./next.config.js').redirects())
+      .filter(({ source, has, missing }) =>
+        !has?.length && !missing?.length && /^\/[a-zA-Z0-9_/-]+$/.test(source)
+      )
+      .map(({ source }) => source),
     '/admin',
     '/admin/*',
     '/auth',
@@ -241,30 +248,6 @@ module.exports = {
     '/news',
     '/news/*',
     '/industry-insights',
-    // Pages that 301 to a pillar — sourced from src/lib/blog-301-candidates.ts
-    // (status=ready_for_301). Posts stay published in DB so a botched 301
-    // deploy degrades gracefully, but they must not appear in sitemap.
-    '/blog/whats-the-real-difference-between-oled-and-lcd-phone-screens',
-    '/blog/oled-vs-lcd-comparison-guide',
-    '/blog/oled-vs-lcd-comprehensive-comparison',
-    '/blog/substandard-battery-sourcing-certified-repair-shops',
-    // Slug-rename source — old URL 301s to the renamed post.
-    '/blog/2025-iphone-battery-wholesale-sourcing-guide-factory-direct-from-shenzhen',
-    // Cluster consolidation merges (content-arch, 2026-06-23) — stay
-    // status=publish in DB for graceful degradation but 301 to a pillar in
-    // next.config.js, so they must not appear in the sitemap.
-    '/blog/oem-vs-aftermarket-phone-screens', // → phone-screen-wholesale-oem-vs-aftermarket
-    '/blog/wholesale-iphone-screens-grades-prices-moq', // → wholesale-iphone-screens-pricing-guide
-    '/blog/iphone-screen-replacement-wholesale-repair-business', // → wholesale-iphone-screens-pricing-guide
-    // Blog consolidation pilot (P009, 2026-10-13) — 301 to pillar, stay publish in DB.
-    '/blog/why-risk-your-business-on-single-source-display-suppliers',
-    '/blog/phone-parts-supplier-relationship',
-    '/blog/check-before-repeat-order-phone-parts-supplier',
-    '/blog/cell-phone-parts-wholesale-sourcing-guide',
-    '/blog/prepare-mixed-order-list-before-contacting-supplier',
-    '/blog/how-repair-shops-choose-iphone-battery-grades-wholesale-orders',
-    '/blog/iphone-battery-stocking-by-model-2026',
-    '/blog/how-to-choose-charging-ports-bulk-repair-orders',
     // Internal redesign previews — live for review only, canonical → '/'.
     // Must never be advertised to crawlers (was in sitemap-0.xml until 2026-09-10).
     '/homepage-redesign-preview',
@@ -276,6 +259,7 @@ module.exports = {
       '/',
       '/about',
       '/contact',
+      '/faq',
       '/products',
       '/products/screens',
       '/products/screens/gx',
@@ -290,8 +274,8 @@ module.exports = {
       '/products/ipad-battery-replacement-factory',
       '/wholesale-inquiry',
       '/warranty-and-rma',
-      // '/id/wholesale', // TODO: 部署后恢复（SEA landing — Bahasa Indonesia）
-      // '/th/wholesale', // TODO: 部署后恢复（SEA landing — ภาษาไทย）
+      '/id/wholesale',
+      '/th/wholesale',
       '/blog',
       // Blog category hubs — kept in sync with src/lib/blog-categories.ts
       '/blog/category/repair-guides',
@@ -308,12 +292,10 @@ module.exports = {
     const postSlugs = await fetchPostSlugs();
     const blogPaths = postSlugs.map((slug) => `/blog/${slug}`);
 
-    // Filter out excluded paths — `exclude` only filters next-sitemap's own
-    // page-tree walk, not URLs we feed in via additionalPaths. The two
-    // canonical sources of truth (next.config.js redirects and the exclude
-    // list above) must agree, but we still apply the filter here so the two
-    // do not silently drift.
-    const excluded = new Set(config.exclude || []);
+    // next-sitemap only filters its page-tree walk, not additionalPaths.
+    const excluded = new Set(
+      typeof config.exclude === 'function' ? await config.exclude() : config.exclude || []
+    );
     const allPaths = [
       ...new Set([...staticPaths, ...dynamicPaths, ...blogPaths]),
     ].filter((p) => !excluded.has(p));

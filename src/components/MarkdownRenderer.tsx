@@ -1,14 +1,8 @@
-'use client';
-
-import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
-import Lightbox from 'yet-another-react-lightbox';
-import Zoom from 'yet-another-react-lightbox/plugins/zoom';
-import 'yet-another-react-lightbox/styles.css';
+import LightboxImage from './LightboxImage';
 import { QuoteButtonDefault, QuoteButtonCTA, QuoteButtonInline, QuoteButtonBanner } from './QuoteButton';
-import { toCloudinaryHighRes } from './LightboxImage';
 
 interface MarkdownRendererProps {
   content: string;
@@ -52,8 +46,6 @@ export default function MarkdownRenderer({
   demoteH1ToH2 = false,
   inlineCta,
 }: MarkdownRendererProps) {
-  const [openImage, setOpenImage] = useState<{ src: string; alt: string } | null>(null);
-
   // 预处理内容，将特殊标记转换为组件
   const processContent = (markdown: string) => {
     return markdown
@@ -264,50 +256,15 @@ export default function MarkdownRenderer({
 
       const safeSrc = normalize(typeof src === 'string' ? src : (src as any));
 
-      if (process.env.NODE_ENV !== 'production') {
-        console.debug('[MarkdownRenderer img] raw=', src, ' normalized=', safeSrc);
-      }
-
-      const openLightbox = () => {
-        const big = toCloudinaryHighRes(safeSrc) || safeSrc;
-        setOpenImage({ src: big, alt: alt || '' });
-      };
-
       return (
-        <img
+        <LightboxImage
+          native
           src={safeSrc}
           alt={alt || ''}
           className="max-w-full h-auto rounded-lg shadow-md my-4"
           referrerPolicy="no-referrer"
           crossOrigin="anonymous"
           loading="lazy"
-          role="button"
-          tabIndex={0}
-          aria-label={`Click to enlarge: ${alt || 'image'}`}
-          style={{ cursor: 'zoom-in' }}
-          onClick={openLightbox}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              openLightbox();
-            }
-          }}
-          onError={(e) => {
-            console.error('[MarkdownRenderer] Image failed to load:', safeSrc);
-            // 显示占位符
-            const target = e.target as HTMLImageElement;
-            target.style.display = 'none';
-            const placeholder = document.createElement('div');
-            placeholder.className = 'bg-gray-200 rounded-lg p-8 text-center text-gray-500 my-4';
-            placeholder.innerHTML = `
-              <svg class="w-16 h-16 mx-auto mb-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-              </svg>
-              <p class="text-sm">Image failed to load</p>
-              <p class="text-xs text-gray-400 mt-1 break-all">${safeSrc}</p>
-            `;
-            target.parentNode?.insertBefore(placeholder, target);
-          }}
           {...props}
         />
       );
@@ -338,15 +295,6 @@ export default function MarkdownRenderer({
       >
         {injectInlineCta(processContent(content))}
       </ReactMarkdown>
-      <Lightbox
-        open={openImage !== null}
-        close={() => setOpenImage(null)}
-        slides={openImage ? [openImage] : []}
-        plugins={[Zoom]}
-        carousel={{ finite: true }}
-        controller={{ closeOnBackdropClick: true }}
-        render={{ buttonPrev: () => null, buttonNext: () => null }}
-      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { createPublicClient } from '@/utils/supabase-public'
+import { getBrowserClient } from '@/lib/supabase/client'
+import { getAdminActor } from '@/lib/admin/actor'
 import Link from 'next/link'
 import { Mail, Calendar, User, Eye, EyeOff, Trash2, RefreshCw, Download } from 'lucide-react'
 import { convertToProduct, convertToProducts, convertToPost, convertToPosts, convertToContactSubmissions, convertToNewsletterSubscriptions, convertToPostSEOInfos, safeString, safeNumber } from '@/utils/type-converters';
@@ -32,13 +33,23 @@ export default function NewsletterAdmin() {
   })
   const router = useRouter()
 
-  const supabase = createPublicClient()
+  const supabase = getBrowserClient()
+
+  const verifyAccess = async () => {
+    const actor = await getAdminActor()
+    if (actor?.role === 'admin') return true
+    setSubscriptions([])
+    setSelectedIds([])
+    router.replace(actor ? '/admin' : '/auth/signin')
+    return false
+  }
 
   useEffect(() => {
     fetchSubscriptions()
   }, [])
 
   const fetchSubscriptions = async () => {
+    if (!(await verifyAccess())) return
     try {
       setLoading(true)
       setError(null)
@@ -63,14 +74,15 @@ export default function NewsletterAdmin() {
       setSelectedIds([])
 
     } catch (err: any) {
-      console.error('Error fetching newsletter subscriptions:', err)
-      setError(err.message || 'Failed to load newsletter subscriptions')
+
+      setError('Failed to load newsletter subscriptions')
     } finally {
       setLoading(false)
     }
   }
 
   const handleUnsubscribe = async (id: number, email: string) => {
+    if (!(await verifyAccess())) return
     if (!confirm(`Are you sure you want to unsubscribe ${email}?`)) {
       return
     }
@@ -83,18 +95,20 @@ export default function NewsletterAdmin() {
           unsubscribed_at: new Date().toISOString()
         })
         .eq('id', String(id))
+        .select('id').single()
 
       if (error) throw error
 
       await fetchSubscriptions()
       alert('Subscription updated successfully')
     } catch (err: any) {
-      console.error('Error updating subscription:', err)
-      alert('Failed to update subscription: ' + err.message)
+
+      alert('Failed to update subscription')
     }
   }
 
   const handleReactivate = async (id: number, email: string) => {
+    if (!(await verifyAccess())) return
     if (!confirm(`Are you sure you want to reactivate ${email}?`)) {
       return
     }
@@ -107,18 +121,20 @@ export default function NewsletterAdmin() {
           resubscribed_at: new Date().toISOString()
         })
         .eq('id', String(id))
+        .select('id').single()
 
       if (error) throw error
 
       await fetchSubscriptions()
       alert('Subscription reactivated successfully')
     } catch (err: any) {
-      console.error('Error reactivating subscription:', err)
-      alert('Failed to reactivate subscription: ' + err.message)
+
+      alert('Failed to reactivate subscription')
     }
   }
 
   const handleDeleteOne = async (id: number, email: string) => {
+    if (!(await verifyAccess())) return
     if (!confirm(`Are you sure you want to delete subscription record for ${email}? This cannot be undone.`)) {
       return
     }
@@ -140,14 +156,15 @@ export default function NewsletterAdmin() {
       await fetchSubscriptions()
       alert('Subscription deleted successfully')
     } catch (err: any) {
-      console.error('Error deleting subscription:', err)
-      alert('Failed to delete subscription: ' + err.message)
+
+      alert('Failed to delete subscription')
     } finally {
       setDeleting(false)
     }
   }
 
   const handleDeleteSelected = async () => {
+    if (!(await verifyAccess())) return
     if (selectedIds.length === 0) return
     if (!confirm(`Are you sure you want to delete ${selectedIds.length} selected subscription(s)? This cannot be undone.`)) {
       return
@@ -169,8 +186,8 @@ export default function NewsletterAdmin() {
       await fetchSubscriptions()
       alert(`Deleted ${data.length} subscription(s) successfully`)
     } catch (err: any) {
-      console.error('Error deleting selected subscriptions:', err)
-      alert('Failed to delete selected subscriptions: ' + err.message)
+
+      alert('Failed to delete selected subscriptions')
     } finally {
       setDeleting(false)
     }
@@ -192,7 +209,8 @@ export default function NewsletterAdmin() {
     ))
   }
 
-  const exportSubscriptions = () => {
+  const exportSubscriptions = async () => {
+    if (!(await verifyAccess())) return
     const activeSubscriptions = subscriptions.filter(sub => sub.status === 'active')
     const csvContent = [
       'Email,Status,Source,Subscribed Date,IP Address',
