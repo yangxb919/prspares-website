@@ -1,239 +1,239 @@
-name: Deploy to VPS
+name: PRSPARES verification and release
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Action for the current master commit
+        type: choice
+        required: true
+        default: verify
+        options: [verify, deploy, rollback]
+      expected_build:
+        description: Current live .next/BUILD_ID file SHA-256 (required for deploy and rollback)
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  deploy:
+  request:
     runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 3
+    outputs:
+      operation: ${{ steps.route.outputs.operation }}
     steps:
-      - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1.0.3
+      - id: route
         env:
-          BRANCH: ${{ github.ref_name }}
+          REQUEST: ${{ inputs.operation }}
+          EXPECTED: ${{ inputs.expected_build }}
+          DELETED: ${{ github.event.deleted }}
+          ENABLED: ${{ vars.PRSPARES_PRODUCTION_ENABLED }}
+          AUTO: ${{ vars.PRSPARES_AUTO_DEPLOY }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == yangxb919/prspares-website && "$GITHUB_REF" == refs/heads/master ]] || exit 1
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              [[ "$DELETED" != true ]] || exit 1
+              operation=verify
+              if [[ "$ENABLED" == true && "$AUTO" == true ]]; then
+                operation=deploy
+              fi
+              ;;
+            workflow_dispatch)
+              operation="$REQUEST"
+              case "$operation" in
+                verify) ;;
+                deploy|rollback)
+                  [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]] || {
+                    echo 'A lowercase SHA-256 of the live BUILD_ID file is required.'
+                    exit 1
+                  }
+                  ;;
+                *) exit 1 ;;
+              esac
+              ;;
+            *) exit 1 ;;
+          esac
+          if [[ "$operation" != verify ]]; then
+            [[ "$ENABLED" == true && "$GITHUB_RUN_ATTEMPT" == 1 ]] || {
+              echo 'Production must be enabled and the request must be a fresh run.'
+              exit 1
+            }
+          fi
+          echo "operation=$operation" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: request
+    if: needs.request.outputs.operation != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      tar_sha256: ${{ steps.package.outputs.tar_sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          # Uncomment if you use custom SSH port
-          # port: ${{ secrets.VPS_PORT }}
-          script_stop: false  # 不要在第一个错误时停止，让脚本自己处理错误
-          envs: APP_DIR,BRANCH,REPO_URL
-          script: |
-            # 不使用 set -e，改用手动错误检查
-            # set -e 会导致某些命令（如 pm2 -v）在子shell中失败时退出
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.4'
+      - name: Stage the release and run tests
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || exit 1
+          python3 -B scripts/test-release.py
+          python3 scripts/prepare-release.py stage "$RUNNER_TEMP/app"
+          cd "$RUNNER_TEMP/app"
+          npm ci --ignore-scripts
+          node --test scripts/*.test.mjs
+          ./node_modules/.bin/tsc --noEmit
+      - name: Build using public settings
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://www.phonerepairspares.com' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+          NEXT_PUBLIC_LINE_OA_ID: ${{ vars.NEXT_PUBLIC_LINE_OA_ID }}
+          NEXT_PUBLIC_WA_NUMBER: ${{ vars.NEXT_PUBLIC_WA_NUMBER }}
+        run: |
+          set -euo pipefail
+          [[ "$NEXT_PUBLIC_SITE_URL" == https://www.phonerepairspares.com ]] || exit 1
+          [[ "$NEXT_PUBLIC_SUPABASE_URL" =~ ^https://[a-z0-9]+\.supabase\.co/?$ ]] || exit 1
+          : "${NEXT_PUBLIC_SUPABASE_ANON_KEY:?Missing public Supabase key}"
+          : "${NEXT_PUBLIC_TURNSTILE_SITE_KEY:?Missing public Turnstile site key}"
+          cd "$RUNNER_TEMP/app"
+          npm run build:fast
+      - name: Pack and checksum the exact release
+        id: package
+        run: |
+          set -euo pipefail
+          tarball="$RUNNER_TEMP/release.tar.gz"
+          python3 scripts/prepare-release.py pack "$RUNNER_TEMP/app" "$tarball" "$GITHUB_SHA"
+          [[ -s "$tarball" && ! -L "$tarball" ]] || exit 1
+          digest=$(sha256sum "$tarball")
+          echo "tar_sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: needs.request.outputs.operation == 'deploy'
+        with:
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
 
-            echo "=========================================="
-            echo "🚀 开始部署到 VPS"
-            echo "=========================================="
+  production:
+    needs: [request, build]
+    if: >-
+      ${{ !cancelled() && needs.request.result == 'success' &&
+          github.repository == 'yangxb919/prspares-website' && github.ref == 'refs/heads/master' &&
+          github.run_attempt == 1 && vars.PRSPARES_PRODUCTION_ENABLED == 'true' &&
+          ((needs.request.outputs.operation == 'deploy' && needs.build.result == 'success' &&
+            ((github.event_name == 'push' && vars.PRSPARES_AUTO_DEPLOY == 'true') ||
+             (github.event_name == 'workflow_dispatch' && inputs.operation == 'deploy'))) ||
+           (needs.request.outputs.operation == 'rollback' && needs.build.result == 'skipped' &&
+            github.event_name == 'workflow_dispatch' && inputs.operation == 'rollback')) }}
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: prspares-production
+      cancel-in-progress: false
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.request.outputs.operation == 'deploy'
+        with:
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/incoming
+      - name: Check the artifact and current master after production approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATION: ${{ needs.request.outputs.operation }}
+          TAR_SHA256: ${{ needs.build.outputs.tar_sha256 }}
+        run: |
+          set -euo pipefail
+          if [[ "$OPERATION" == deploy ]]; then
+            tarball="$RUNNER_TEMP/incoming/release.tar.gz"
+            [[ -s "$tarball" && ! -L "$tarball" && "$TAR_SHA256" =~ ^[0-9a-f]{64}$ ]] || exit 1
+            digest=$(sha256sum "$tarball")
+            [[ "${digest%% *}" == "$TAR_SHA256" ]] || exit 1
+          fi
+          current=$(gh api --method GET repos/yangxb919/prspares-website/git/ref/heads/master --jq '.object.sha')
+          [[ "$current" == "$GITHUB_SHA" ]] || { echo 'Master has moved. Start a new run.'; exit 1; }
+      - name: Send one restricted release request
+        env:
+          OPERATION: ${{ needs.request.outputs.operation }}
+          TAR_SHA256: ${{ needs.build.outputs.tar_sha256 }}
+          EXPECTED: ${{ inputs.expected_build }}
+          ENABLED: ${{ vars.PRSPARES_PRODUCTION_ENABLED }}
+          AUTO: ${{ vars.PRSPARES_AUTO_DEPLOY }}
+          DEPLOY_HOST: ${{ secrets.PRSPARES_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.PRSPARES_DEPLOY_PORT || '22' }}
+          DEPLOY_USER: ${{ secrets.PRSPARES_DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.PRSPARES_DEPLOY_SSH_KEY }}
+          HOST_PIN: ${{ secrets.PRSPARES_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          key="$DEPLOY_KEY"
+          unset DEPLOY_KEY
+          [[ "$GITHUB_RUN_ATTEMPT" == 1 && "$ENABLED" == true && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$AUTO" == true && "$OPERATION" == deploy ]] || exit 1
+            EXPECTED=auto
+          else
+            [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]] || exit 1
+          fi
+          case "$OPERATION" in
+            deploy)
+              [[ "$TAR_SHA256" =~ ^[0-9a-f]{64}$ ]] || exit 1
+              command="deploy $GITHUB_SHA $TAR_SHA256 $EXPECTED"
+              input="$RUNNER_TEMP/incoming/release.tar.gz"
+              ;;
+            rollback)
+              command="rollback $EXPECTED"
+              input=/dev/null
+              ;;
+            *) exit 1 ;;
+          esac
 
-            # Configurable via repo secrets (optional)
-            APP_DIR="${APP_DIR:-/var/www/prspares-website}"
-            BRANCH="${BRANCH:-main}"
-            REPO_URL="${REPO_URL:-}"
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || exit 1
+          [[ "$DEPLOY_PORT" =~ ^[1-9][0-9]{0,4}$ && "$DEPLOY_PORT" -le 65535 ]] || exit 1
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ && "$DEPLOY_USER" != root ]] || exit 1
+          pinned="$DEPLOY_HOST"
+          if [[ "$DEPLOY_PORT" != 22 ]]; then pinned="[$DEPLOY_HOST]:$DEPLOY_PORT"; fi
+          HOST_PIN=${HOST_PIN%$'\n'}
+          [[ "$HOST_PIN" != *$'\n'* && "$HOST_PIN" != *$'\r'* ]] || exit 1
+          read -r host algorithm public_key _ <<< "$HOST_PIN"
+          [[ "$host" == "$pinned" && "$algorithm" == ssh-ed25519 && "$public_key" =~ ^[A-Za-z0-9+/]+=*$ ]] || exit 1
 
-            echo "📁 应用目录: $APP_DIR"
-            echo "🌿 分支: $BRANCH"
-            echo ""
-
-            # Ensure NVM/Node 22（Node 20 已 EOL，不再收安全补丁；
-            # 2026-10-21 Brotli 解码越界写 CVE-2026-111497 只在 22.23.4 / 24.22.1 / 26.12.1 修复）
-            echo "📦 检查 Node.js 环境..."
-            export NVM_DIR="$HOME/.nvm"
-            if [ -s "$NVM_DIR/nvm.sh" ]; then
-              . "$NVM_DIR/nvm.sh"
-              echo "✅ NVM 已存在"
-            else
-              echo "⬇️  安装 NVM...";
-              curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
-              . "$NVM_DIR/nvm.sh"
-              echo "✅ NVM 安装完成"
-            fi
-
-            nvm install 22 2>&1 | grep -v "is already installed" || true
-            # 不能写成 nvm use 22 | head：管道里的命令跑在子 shell，切换不会生效
-            nvm use 22 >/dev/null 2>&1 || { echo "❌ nvm use 22 失败"; exit 1; }
-            nvm alias default 22 >/dev/null 2>&1 || true
-
-            NODE_VERSION=$(node -v 2>&1)
-            if [ $? -eq 0 ]; then
-              echo "✅ Node.js $NODE_VERSION 已激活"
-            else
-              echo "❌ Node.js 激活失败"
-              exit 1
-            fi
-            # 低于安全基线就在停站之前退出，旧版本继续跑
-            if ! node -e 'const [a,b,c]=process.versions.node.split(".").map(Number);process.exit(a===22&&(b>23||(b===23&&c>=4))?0:1)'; then
-              echo "❌ Node.js $NODE_VERSION 低于安全基线 22.23.4，停止部署"
-              exit 1
-            fi
-            # pm2 用自己启动时的 node 拉起应用，交给 ecosystem.config.cjs 显式指定
-            export PM2_NODE_INTERPRETER="$(command -v node)"
-            echo ""
-
-            # Ensure PM2
-            echo "📦 检查 PM2..."
-            if ! command -v pm2 >/dev/null 2>&1; then
-              echo "⬇️  安装 PM2..."
-              npm i -g pm2 || { echo "❌ PM2 安装失败"; exit 1; }
-              echo "✅ PM2 安装完成"
-            else
-              echo "✅ PM2 已存在"
-              PM2_VERSION=$(pm2 -v 2>&1) || PM2_VERSION="unknown"
-              echo "   版本: $PM2_VERSION"
-            fi
-            # pm2 守护进程还跑在旧 node 上时迁过来（会按 dump 重启一次应用，此时还没开始 build）
-            PM2_GOD_PID=$(cat "$HOME/.pm2/pm2.pid" 2>/dev/null)
-            if [ -n "$PM2_GOD_PID" ] && [ "$(readlink /proc/$PM2_GOD_PID/exe)" != "$PM2_NODE_INTERPRETER" ]; then
-              echo "🔄 PM2 守护进程不在 $NODE_VERSION 上，执行 pm2 update..."
-              pm2 update || echo "⚠️  pm2 update 失败，继续（应用仍会用 PM2_NODE_INTERPRETER 启动）"
-              # 开机自启的 systemd 单元也写着旧 node 路径，一并重新生成
-              pm2 startup systemd -u "$(whoami)" --hp "$HOME" >/dev/null 2>&1 || echo "⚠️  pm2 startup 重新生成失败（不影响本次部署）"
-            fi
-            echo ""
-
-            # Clone or update repo
-            echo "📥 更新代码仓库..."
-
-            # 检查目录所有者
-            if [ -d "$APP_DIR" ]; then
-              DIR_OWNER=$(stat -c '%U' "$APP_DIR" 2>/dev/null || stat -f '%Su' "$APP_DIR" 2>/dev/null)
-              echo "📁 目录所有者: $DIR_OWNER"
-            fi
-
-            mkdir -p "$APP_DIR" || { echo "❌ 创建目录失败"; exit 1; }
-
-            if [ ! -d "$APP_DIR/.git" ]; then
-              echo "⬇️  首次克隆仓库..."
-              if [ -n "$REPO_URL" ]; then
-                git clone --depth=1 --branch "$BRANCH" "$REPO_URL" "$APP_DIR" || { echo "❌ 克隆仓库失败"; exit 1; }
-              else
-                git clone --depth=1 --branch "$BRANCH" "https://github.com/${{ github.repository }}.git" "$APP_DIR" || { echo "❌ 克隆仓库失败"; exit 1; }
-              fi
-              echo "✅ 仓库克隆完成"
-            else
-              echo "🔄 更新现有仓库..."
-              cd "$APP_DIR" || { echo "❌ 进入目录失败"; exit 1; }
-
-              # 重置 Git 配置，避免权限问题
-              git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
-
-              echo "📥 拉取最新代码..."
-              git fetch origin "$BRANCH" || { echo "❌ 拉取代码失败"; git status; exit 1; }
-
-              echo "🔄 重置到最新提交..."
-              git reset --hard "origin/$BRANCH" || { echo "❌ 重置代码失败"; git status; exit 1; }
-
-              echo "✅ 代码更新完成"
-            fi
-
-            cd "$APP_DIR" || { echo "❌ 进入目录失败"; exit 1; }
-            echo "📍 当前提交: $(git log -1 --oneline)"
-            echo "📍 远程最新: $(git log origin/$BRANCH -1 --oneline)"
-            echo ""
-
-            # Link production env if stored in shared path (recommended)
-            if [ -f "$APP_DIR/shared/.env.production" ] && [ ! -f "$APP_DIR/.env.production" ]; then
-              echo "🔗 链接生产环境配置..."
-              ln -sf "$APP_DIR/shared/.env.production" "$APP_DIR/.env.production"
-              echo "✅ 环境配置已链接"
-            fi
-            echo ""
-
-            # Install deps and build
-            # VPS 仅 1GB 内存：应用跑着时 build 会 OOM（07-14 两次 run 连败实锤），
-            # 必须先 stop pm2 再 build（代价≈3-5 分钟停机），并给 node 设 720M 上限。
-            echo "⏸️  停止应用释放内存（build 期间短暂停机）..."
-            pm2 stop prspares-website 2>/dev/null || true
-            echo ""
-
-            echo "📦 安装依赖..."
-            export HUSKY=0
-            npm ci --ignore-scripts || { echo "❌ 依赖安装失败"; pm2 restart prspares-website 2>/dev/null || true; exit 1; }
-            echo "✅ 依赖安装完成"
-            echo ""
-
-            # 备份旧 .next：build 失败时回滚旧版本，避免挂站
-            if [ -d .next ]; then
-              rm -rf .next.bak
-              cp -a .next .next.bak || { echo "⚠️  .next 备份失败，继续（无回滚保护）"; rm -rf .next.bak; }
-            fi
-
-            # 清掉跨构建的 fetch 缓存。Next.js 会把 Supabase 响应存在
-            # .next/cache/fetch-cache 并在下次构建复用，导致改了库里的文章
-            # 却部署出旧标题（2026-04-21 946f37a 当时是靠 fetchCache=
-            # 'force-no-store' 绕过，代价是全站博客页退回动态渲染）。
-            # 这里删掉即可，既保证数据新鲜又不牺牲 ISR。
-            rm -rf .next/cache/fetch-cache
-
-            echo "🔨 构建应用（内存上限 720M）..."
-            export NODE_OPTIONS="--max-old-space-size=720"
-            BUILD_OK=1
-            npm run build:fast || BUILD_OK=0
-            if [ "$BUILD_OK" = "0" ]; then
-              echo "⚠️  首次构建失败，清 .next 缓存重试一次（残留缓存是已知致因）..."
-              rm -rf .next
-              BUILD_OK=1
-              npm run build:fast || BUILD_OK=0
-            fi
-            if [ "$BUILD_OK" = "0" ] || [ ! -f .next/BUILD_ID ]; then
-              echo "❌ 构建失败或 BUILD_ID 缺失，回滚旧版本..."
-              rm -rf .next
-              if [ -d .next.bak ]; then
-                mv .next.bak .next
-                pm2 restart prspares-website 2>/dev/null || true
-                echo "✅ 已回滚旧版本并重启，本次部署未生效"
-              else
-                echo "🔴 无备份可回滚，站点处于停机状态，需人工介入"
-              fi
-              exit 1
-            fi
-            rm -rf .next.bak
-            echo "✅ 构建完成: BUILD_ID=$(cat .next/BUILD_ID)"
-            echo ""
-
-            # Start or reload via PM2
-            echo "🚀 启动/重载应用..."
-            if [ -f ecosystem.config.cjs ]; then
-              echo "使用 ecosystem.config.cjs 配置（解释器 $PM2_NODE_INTERPRETER）..."
-              # delete + start 而不是 reload：reload 会沿用进程记录里的旧 node 路径
-              pm2 delete prspares-website 2>/dev/null || true
-              pm2 start ecosystem.config.cjs --only prspares-website --env production || { echo "❌ PM2 启动失败"; exit 1; }
-            else
-              echo "使用默认配置启动..."
-              # 先尝试删除旧进程
-              pm2 delete prspares-website 2>/dev/null || true
-              # 启动新进程
-              pm2 start node_modules/next/dist/bin/next --name prspares-website -- start -p 3000 || { echo "❌ PM2 启动失败"; exit 1; }
-            fi
-            pm2 save || { echo "❌ PM2 保存失败"; exit 1; }
-            echo "✅ PM2 进程已更新"
-            echo ""
-
-            # Wait for app to start
-            echo "⏳ 等待应用启动..."
-            sleep 3
-            echo ""
-
-            # Health check
-            echo "🏥 健康检查..."
-            HTTP_STATUS=$(curl -I -sS -A "Mozilla/5.0 (compatible; HealthCheck/1.0)" http://127.0.0.1:3000/ 2>&1 | head -n 1)
-            if echo "$HTTP_STATUS" | grep -q "200\|301\|302"; then
-              echo "✅ 应用运行正常: $HTTP_STATUS"
-              APP_PID=$(pm2 pid prspares-website | tail -n 1)
-              echo "🔒 应用实际 Node: $(readlink /proc/$APP_PID/exe) $(/proc/$APP_PID/exe -v 2>/dev/null)"
-            else
-              echo "⚠️  应用响应异常: $HTTP_STATUS"
-              echo "📋 PM2 进程状态:"
-              pm2 list
-              echo ""
-              echo "📋 最近的错误日志:"
-              pm2 logs prspares-website --err --lines 10 --nostream || true
-              exit 1
-            fi
-
-            echo ""
-            echo "=========================================="
-            echo "✅ 部署完成！"
-            echo "=========================================="
+          agent=$(ssh-agent -s)
+          eval "$agent" >/dev/null
+          trap 'ssh-agent -k >/dev/null 2>&1 || true' EXIT
+          printf '%s\n' "$key" | ssh-add - >/dev/null 2>&1
+          unset key
+          ssh -F /dev/null -T -o BatchMode=yes -o ForwardAgent=no \
+            -o PreferredAuthentications=publickey -o IdentityFile=none \
+            -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 \
+            -o UserKnownHostsFile=/dev/null -o GlobalKnownHostsFile=/dev/null \
+            -o 'KnownHostsCommand=/usr/bin/printenv HOST_PIN' -o UpdateHostKeys=no \
+            -o ConnectTimeout=15 -o ServerAliveInterval=20 -o ServerAliveCountMax=3 \
+            -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "$command" \
+            < "$input" >/dev/null 2>&1 || { echo 'The release request failed. Check the live build before retrying.'; exit 1; }
+      - name: Verify public pages
+        run: |
+          set -euo pipefail
+          for path in / /auth/signin; do
+            status=$(curl --silent --proto '=https' --connect-timeout 5 --max-time 20 \
+              --output /dev/null --write-out '%{http_code}' "https://www.phonerepairspares.com$path")
+            [[ "$status" == 200 ]] || { echo "Public check failed for $path."; exit 1; }
+          done
