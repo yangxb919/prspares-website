@@ -39,7 +39,7 @@ export default function SignIn() {
         <div className="text-center">
           <Link href="/" className="inline-block">
             <Image
-              src="/PRSPARES1 .png"
+              src="/PRSPARES1.png"
               alt="PRSPARES Logo"
               width={240}
               height={78}
