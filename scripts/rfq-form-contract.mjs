@@ -644,11 +644,18 @@ export function checkServerInvariants() {
   const lpRoute = readSource(LP_INQUIRY_ROUTE_PATH);
   const sendRoute = readSource(SEND_RFQ_ROUTE_PATH);
   const mailer = readSource(SEND_RFQ_EMAIL_PATH);
+  const receipt = readSource('src/lib/rfq-receipt.ts');
+
+  if (!receipt.includes("db.rpc('receive_rfq'") || !receipt.includes("from('contact_submissions')") ||
+      !receipt.includes("db.rpc('record_rfq_delivery'")) {
+    violations.push(violation('RFQ_RECEIPT', 'Keep atomic storage, legacy inquiries and delivery tracking.'));
+  }
 
   for (const [label, source] of [[LP_INQUIRY_ROUTE_PATH, lpRoute], [SEND_RFQ_ROUTE_PATH, sendRoute]]) {
-    const dbIndex = source.indexOf("from('contact_submissions')");
+    const dbIndex = source.indexOf('await receiveRfq(');
+    const replayIndex = source.indexOf("if ('response' in receipt) return receipt.response;");
     const mailIndex = source.indexOf('sendRfqEmail(');
-    if (dbIndex === -1 || mailIndex === -1 || dbIndex > mailIndex) {
+    if (dbIndex === -1 || replayIndex < dbIndex || mailIndex < replayIndex) {
       violations.push(violation('DUAL_CHANNEL_ORDER', `${label}: must write Supabase before sending the admin email.`));
     }
     if (!/if\s*\(!dbOk\s*&&\s*!emailOk\)/.test(source)) {
